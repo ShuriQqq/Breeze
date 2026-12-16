@@ -1,0 +1,35 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:breeze/app.dart';
+import 'package:breeze/data/db/breeze_database.dart';
+import 'package:breeze/data/media/media_storage_service.dart';
+import 'package:breeze/data/providers/app_providers.dart';
+import 'package:breeze/data/providers/settings_providers.dart';
+import 'package:breeze/features/system/breeze_system_service.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  final docsDir = await getApplicationDocumentsDirectory();
+  final prefs = await SharedPreferences.getInstance();
+  final database = await BreezeDatabase.openFile(
+    p.join(docsDir.path, 'breeze.sqlite'),
+  );
+  final mediaStorage = MediaStorageService(baseDirectory: docsDir);
+  final launchedToToday = await BreezeSystemService.checkInitialLaunchToToday();
+
+  runApp(
+    ProviderScope(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        breezeDatabaseProvider.overrideWithValue(database),
+        mediaStorageProvider.overrideWithValue(mediaStorage),
+        initialLaunchToTodayProvider.overrideWithValue(launchedToToday),
+      ],
+      child: const BreezeApp(),
+    ),
+  );
+}

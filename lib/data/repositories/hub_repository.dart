@@ -1,0 +1,293 @@
+import 'dart:math' as math;
+import 'package:breeze/core/utils/date_key.dart';
+import 'package:breeze/data/db/breeze_database.dart';
+import 'package:breeze/data/models/hub_and_search_models.dart';
+import 'package:breeze/data/models/journal_models.dart';
+import 'package:breeze/data/repositories/journal_query_helper.dart';
+
+/// Read-focused queries for Today Hub streaks, memories, and Calendar grids.
+class HubRepository {
+  HubRepository({required BreezeDatabase database, math.Random? random})
+      : _db = database,
+        _random = random ?? math.Random();
+
+  final BreezeDatabase _db;
+  final math.Random _random;
+
+  Stream<StreakSummary> watchStreakSummary([DateTime? now]) async* {
+    yield await getStreakSummary(now);
+    await for (final _ in _db.changes) {
+      yield await getStreakSummary(now);
+    }
+  }
+
+  Stream<List<DayPreview>> watchRecentDays({
+    int limit = 8,
+    String? excludeDayKey,
+  }) async* {
+    yield await getRecentDays(limit: limit, excludeDayKey: excludeDayKey);
+    await for (final _ in _db.changes) {
+      yield await getRecentDays(limit: limit, excludeDayKey: excludeDayKey);
+    }
+  }
+
+  Stream<List<DayPreview>> watchOnThisDayMemories([DateTime? now]) async* {
+    yield await getOnThisDayMemories(now);
+    await for (final _ in _db.changes) {
+      yield await getOnThisDayMemories(now);
+    }
+  }
+
+  Stream<Map<String, JournalDay>> watchDaysInMonth(int year, int month) async* {
+    yield await getDaysInMonth(year, month);
+    await for (final _ in _db.changes) {
+      yield await getDaysInMonth(year, month);
+    }
+  }
+
+  Stream<DayPreview?> watchDayPreview(String dayKey) async* {
+    yield await getDayPreview(dayKey);
+    await for (final _ in _db.changes) {
+      yield await getDayPreview(dayKey);
+    }
+  }
+
+  Future<StreakSummary> getStreakSummary([DateTime? now]) async {
+    final refNow = now ?? DateTime.now();
+    final today = DateTime(refNow.year, refNow.month, refNow.day);
+    final todayKey = DateKeyUtils.toDayKey(today);
+
+    final rows = await _db.raw.rawQuery(
+      '''
+      SELECT day_key, is_completed, entry_count
+      FROM journal_days
+      WHERE entry_count > 0 OR is_completed = 1
+      ORDER BY day_key ASC
+      ''',
+    );
+
+    final activeDates = <DateTime>[];
+    final activeKeys = <String>{};
+    final completedKeys = <String>{};
+
+    for (final row in rows) {
+      final key = row['day_key'] as String;
+      final DateTime parsed;
+      try {
+        parsed = DateKeyUtils.parseDayKey(key);
+      } on FormatException {
+        continue;
+      }
+      if (!parsed.isAfter(today)) {
+        activeDates.add(parsed);
+        activeKeys.add(key);
+        if ((row['is_completed'] as int) == 1) {
+          completedKeys.add(key);
+        }
+      }
+    }
+
+    var currentStreak = 0;
+    DateTime? cursor;
+    if (activeKeys.contains(todayKey)) {
+      cursor = today;
+    } else {
+      final yesterday = DateTime(today.year, today.month, today.day - 1);
+      if (activeKeys.contains(DateKeyUtils.toDayKey(yesterday))) {
+        cursor = yesterday;
+      }
+    }
+    while (cursor != null && activeKeys.contains(DateKeyUtils.toDayKey(cursor))) {
+      currentStreak++;
+      cursor = DateTime(cursor.year, cursor.month, cursor.day - 1);
+    }
+
+    var longestStreak = 0;
+    var run = 0;
+    DateTime? prev;
+    for (final date in activeDates) {
+      if (prev != null &&
+          DateKeyUtils.isSameDay(
+            date,
+            DateTime(prev.year, prev.month, prev.day + 1),
+          )) {
+        run++;
+      } else {
+        run = 1;
+      }
+      if (run > longestStreak) longestStreak = run;
+      prev = date;
+    }
+
+    final monday = DateTime(
+      today.year,
+      today.month,
+      today.day - (today.weekday - 1),
+    );
+    final weekDays = List.generate(7, (i) {
+      final date = DateTime(monday.year, monday.month, monday.day + i);
+      final key = DateKeyUtils.toDayKey(date);
+      return WeekRhythmDay(
+        dayKey: key,
+        date: date,
+        hasEntries: activeKeys.contains(key),
+        isCompleted: completedKeys.contains(key),
+        isToday: key == todayKey,
+      );
+    });
+
+    return StreakSummary(
+      currentStreak: currentStreak,
+      longestStreak: longestStreak,
+      totalActiveDays: activeDates.length,
+      weekDays: weekDays,
+    );
+  }
+
+  Future<List<DayPreview>> getRecentDays({
+    int limit = 8,
+    String? excludeDayKey,
+  }) async {
+    final rows = excludeDayKey == null
+        ? await _db.raw.rawQuery(
+            '''
+            SELECT day_key, mood, banner_path, is_completed, completed_at, entry_count, word_count, updated_at
+            FROM journal_days
+            WHERE entry_count > 0
+            ORDER BY day_key DESC
+            LIMIT ?
+            ''',
+            [limit],
+          )
+        : await _db.raw.rawQuery(
+            '''
+            SELECT day_key, mood, banner_path, is_completed, completed_at, entry_count, word_count, updated_at
+            FROM journal_days
+            WHERE entry_count > 0 AND day_key != ?
+            ORDER BY day_key DESC
+            LIMIT ?
+            ''',
+            [excludeDayKey, limit],
+          );
+    return _hydrateDayPreviews(rows);
+  }
+
+  Future<List<DayPreview>> getOnThisDayMemories([DateTime? now]) async {
+    final refNow = now ?? DateTime.now();
+    final mm = refNow.month.toString().padLeft(2, '0');
+    final dd = refNow.day.toString().padLeft(2, '0');
+    final yearPrefix = '${refNow.year.toString().padLeft(4, '0')}-01-01';
+
+    final rows = await _db.raw.rawQuery(
+      '''
+      SELECT day_key, mood, banner_path, is_completed, completed_at, entry_count, word_count, updated_at
+      FROM journal_days
+      WHERE day_key LIKE ? AND day_key < ? AND entry_count > 0
+      ORDER BY day_key DESC
+      ''',
+      ['%-$mm-$dd', yearPrefix],
+    );
+    return _hydrateDayPreviews(rows);
+  }
+
+  Future<String?> pickRandomPastDayKey({
+    DateTime? now,
+    String? excludeDayKey,
+  }) async {
+    final refNow = now ?? DateTime.now();
+    final todayKey = DateKeyUtils.toDayKey(refNow);
+    final rows = await _db.raw.rawQuery(
+      '''
+      SELECT day_key
+      FROM journal_days
+      WHERE day_key < ? AND (entry_count > 0 OR is_completed = 1)
+      ORDER BY day_key DESC
+      ''',
+      [todayKey],
+    );
+    if (rows.isEmpty) return null;
+
+    var candidates = rows.map((r) => r['day_key'] as String).toList();
+    if (candidates.length >= 2 && excludeDayKey != null) {
+      candidates = candidates.where((k) => k != excludeDayKey).toList();
+    }
+    return candidates[_random.nextInt(candidates.length)];
+  }
+
+  Future<Map<String, JournalDay>> getDaysInMonth(int year, int month) async {
+    final prefix =
+        '${year.toString().padLeft(4, '0')}-${month.toString().padLeft(2, '0')}-%';
+    final rows = await _db.raw.rawQuery(
+      '''
+      SELECT day_key, mood, banner_path, is_completed, completed_at, entry_count, word_count, updated_at
+      FROM journal_days
+      WHERE day_key LIKE ?
+      ''',
+      [prefix],
+    );
+    final map = <String, JournalDay>{};
+    for (final row in rows) {
+      final day = JournalQueryHelper.mapDayRow(row);
+      map[day.dayKey] = day;
+    }
+    return map;
+  }
+
+  Future<DayPreview?> getDayPreview(String dayKey) async {
+    final rows = await _db.raw.rawQuery(
+      '''
+      SELECT day_key, mood, banner_path, is_completed, completed_at, entry_count, word_count, updated_at
+      FROM journal_days
+      WHERE day_key = ?
+      ''',
+      [dayKey],
+    );
+    if (rows.isEmpty) return null;
+    final list = await _hydrateDayPreviews(rows);
+    return list.firstOrNull;
+  }
+
+  Future<List<int>> getActiveYears() async {
+    final rows = await _db.raw.rawQuery(
+      'SELECT DISTINCT SUBSTR(day_key, 1, 4) AS yr FROM journal_days ORDER BY yr DESC',
+    );
+    return rows
+        .map((r) => int.tryParse(r['yr'] as String? ?? ''))
+        .whereType<int>()
+        .toList();
+  }
+
+  Future<List<DayPreview>> _hydrateDayPreviews(
+    List<Map<String, Object?>> dayRows,
+  ) async {
+    if (dayRows.isEmpty) return const [];
+    final previews = <DayPreview>[];
+
+    for (final row in dayRows) {
+      final day = JournalQueryHelper.mapDayRow(row);
+      final statsRows = await _db.raw.rawQuery(
+        '''
+        SELECT
+          (SELECT body FROM journal_entries WHERE day_key = ? AND TRIM(body) != '' ORDER BY created_at DESC LIMIT 1) AS latest_body,
+          (SELECT COUNT(DISTINCT CASE WHEN block_id = '' THEN id ELSE block_id END) FROM journal_entries WHERE day_key = ?) AS moment_cnt,
+          (SELECT COUNT(*) FROM entry_media WHERE day_key = ?) AS photo_cnt,
+          (SELECT COALESCE(MAX(is_starred), 0) FROM journal_entries WHERE day_key = ?) AS any_starred
+        ''',
+        [day.dayKey, day.dayKey, day.dayKey, day.dayKey],
+      );
+      final s = statsRows.first;
+      final rawSnippet = (s['latest_body'] as String? ?? '').trim();
+      final snippet = rawSnippet.replaceAll(RegExp(r'\s+'), ' ');
+      previews.add(
+        DayPreview(
+          day: day,
+          latestSnippet: snippet,
+          momentCount: (s['moment_cnt'] as int?) ?? 0,
+          photoCount: (s['photo_cnt'] as int?) ?? 0,
+          hasStarred: ((s['any_starred'] as int?) ?? 0) == 1,
+        ),
+      );
+    }
+    return previews;
+  }
+}

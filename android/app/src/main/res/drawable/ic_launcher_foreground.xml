@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Top wind swirl -->
+    <path
+        android:pathData="M29,48 H52 A7.5,7.5 0 1 0 44.8,37.5"
+        android:strokeWidth="5.8"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Middle long breeze line -->
+    <path
+        android:pathData="M25,58.5 H72 A7.5,7.5 0 1 0 65.8,47"
+        android:strokeWidth="5.8"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Bottom wind swirl -->
+    <path
+        android:pathData="M31,69 H58 A7.5,7.5 0 1 1 51.2,79"
+        android:strokeWidth="5.8"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Warm sunbeam accent dot -->
+    <path
+        android:fillColor="#FFD166"
+        android:pathData="M78,32m-4.5,0a4.5,4.5 0,1 1,9 0a4.5,4.5 0,1 1,-9 0" />
+</vector>

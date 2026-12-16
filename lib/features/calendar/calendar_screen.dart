@@ -1,0 +1,290 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:breeze/core/theme/breeze_palette.dart';
+import 'package:breeze/core/utils/date_key.dart';
+import 'package:breeze/data/models/hub_and_search_models.dart';
+import 'package:breeze/data/models/journal_models.dart';
+import 'package:breeze/data/providers/app_providers.dart';
+import 'package:breeze/features/calendar/widgets/month_calendar_grid.dart';
+import 'package:breeze/features/calendar/widgets/year_month_jumper_sheet.dart';
+import 'package:breeze/features/search/search_screen.dart';
+import 'package:breeze/features/settings/settings_screen.dart';
+import 'package:breeze/features/stream/stream_screen.dart';
+
+/// Dedicated Calendar screen with fast Year/Month jumper & day preview card.
+class CalendarScreen extends ConsumerStatefulWidget {
+  const CalendarScreen({super.key});
+
+  @override
+  ConsumerState<CalendarScreen> createState() => _CalendarScreenState();
+}
+
+class _CalendarScreenState extends ConsumerState<CalendarScreen> {
+  late DateTime _focusedMonth;
+  late DateTime _selectedDate;
+  String? _lastRandomDayKey;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _focusedMonth = DateTime(now.year, now.month, 1);
+    _selectedDate = DateTime(now.year, now.month, now.day);
+  }
+
+  void _openDay(DateTime date) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => StreamScreen(initialDate: date),
+      ),
+    );
+  }
+
+  Future<void> _openJumper() async {
+    final years = await ref.read(hubRepositoryProvider).getActiveYears();
+    if (!mounted) return;
+    final picked = await showYearMonthJumperSheet(
+      context,
+      initialYear: _focusedMonth.year,
+      initialMonth: _focusedMonth.month,
+      activeYears: years,
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _focusedMonth = DateTime(picked.year, picked.month, 1);
+      final maxDay = DateTime(picked.year, picked.month + 1, 0).day;
+      _selectedDate = DateTime(
+        picked.year,
+        picked.month,
+        _selectedDate.day.clamp(1, maxDay),
+      );
+    });
+  }
+
+  Future<void> _breezeBack() async {
+    final picked = await ref.read(hubRepositoryProvider).pickRandomPastDayKey(
+          excludeDayKey: _lastRandomDayKey,
+        );
+    if (picked == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No past entries to revisit yet')),
+        );
+      }
+      return;
+    }
+    _lastRandomDayKey = picked;
+    final date = DateKeyUtils.parseDayKey(picked);
+    if (!mounted) return;
+    setState(() {
+      _focusedMonth = DateTime(date.year, date.month, 1);
+      _selectedDate = date;
+    });
+    _openDay(date);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final monthAsync = ref.watch(
+      monthDaysProvider(
+        (year: _focusedMonth.year, month: _focusedMonth.month),
+      ),
+    );
+    final selectedKey = DateKeyUtils.toDayKey(_selectedDate);
+    final previewAsync = ref.watch(dayPreviewProvider(selectedKey));
+    final daysByKey = monthAsync.valueOrNull ?? const <String, JournalDay>{};
+    final preview = previewAsync.valueOrNull;
+
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 10, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Calendar',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Breeze Back (Random day)',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: _breezeBack,
+                  icon: const Icon(Symbols.casino),
+                ),
+                IconButton(
+                  tooltip: 'Search entries',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const SearchScreen(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Symbols.search),
+                ),
+                IconButton(
+                  tooltip: 'Settings',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const SettingsScreen(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Symbols.settings),
+                ),
+              ],
+            ),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 108),
+          sliver: SliverList.list(
+            children: [
+              MonthCalendarGrid(
+                focusedMonth: _focusedMonth,
+                selectedDate: _selectedDate,
+                daysByKey: daysByKey,
+                onSelectDate: (date) => setState(() => _selectedDate = date),
+                onPrevMonth: () => setState(() {
+                  _focusedMonth = DateTime(
+                    _focusedMonth.year,
+                    _focusedMonth.month - 1,
+                    1,
+                  );
+                }),
+                onNextMonth: () => setState(() {
+                  _focusedMonth = DateTime(
+                    _focusedMonth.year,
+                    _focusedMonth.month + 1,
+                    1,
+                  );
+                }),
+                onHeaderTap: _openJumper,
+                onJumpToday: () {
+                  final now = DateTime.now();
+                  setState(() {
+                    _focusedMonth = DateTime(now.year, now.month, 1);
+                    _selectedDate = DateTime(now.year, now.month, now.day);
+                  });
+                },
+              ),
+              const SizedBox(height: 14),
+              _SelectedDayPreviewCard(
+                date: _selectedDate,
+                preview: preview,
+                onOpenDay: () => _openDay(_selectedDate),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SelectedDayPreviewCard extends StatelessWidget {
+  const _SelectedDayPreviewCard({
+    required this.date,
+    required this.preview,
+    required this.onOpenDay,
+  });
+
+  final DateTime date;
+  final DayPreview? preview;
+  final VoidCallback onOpenDay;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final colors = BreezeColors.of(context);
+    final hasEntries = (preview?.day.entryCount ?? 0) > 0;
+    final count = preview?.day.entryCount ?? 0;
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: colors.bubbleSurface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.42),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        DateKeyUtils.formatHeaderDate(date),
+                        maxLines: 1,
+                        softWrap: false,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    Text(
+                      hasEntries
+                          ? '${DateKeyUtils.formatHeaderSubtitle(date)} · $count ${count == 1 ? 'thought' : 'thoughts'}'
+                          : '${DateKeyUtils.formatHeaderSubtitle(date)} · No entry yet',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context)
+                          .textTheme
+                          .labelSmall
+                          ?.copyWith(color: colors.inkMuted),
+                    ),
+                  ],
+                ),
+              ),
+              if (preview?.day.mood != null) ...[
+                Text(
+                  preview!.day.mood!.emoji,
+                  style: const TextStyle(fontSize: 18),
+                ),
+                const SizedBox(width: 8),
+              ],
+              FilledButton(
+                onPressed: onOpenDay,
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+                child: Text(hasEntries ? 'Open' : 'Write'),
+              ),
+            ],
+          ),
+          if (preview != null && preview!.latestSnippet.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              preview!.latestSnippet,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium
+                  ?.copyWith(color: colors.inkMuted),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

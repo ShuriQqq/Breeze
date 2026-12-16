@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="breeze_widget_bg">#FBF9F5</color>
+    <color name="breeze_widget_stroke">#E4DDD0</color>
+    <color name="breeze_widget_title">#1A2428</color>
+    <color name="breeze_widget_subtitle">#5A6B72</color>
+    <color name="breeze_widget_streak">#FF7A59</color>
+    <color name="breeze_widget_pill">#0E8A8A</color>
+    <color name="breeze_widget_on_pill">#FFFFFF</color>
+</resources>
