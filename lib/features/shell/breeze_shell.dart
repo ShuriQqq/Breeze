@@ -318,15 +318,15 @@ class _ExpressiveDesktopRail extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        BreezeSpacing.lg,
-        BreezeSpacing.lg,
-        BreezeSpacing.sm,
-        BreezeSpacing.lg,
+        BreezeSpacing.md,
+        BreezeSpacing.md,
+        BreezeSpacing.xs,
+        BreezeSpacing.md,
       ),
       child: Container(
         width: BreezeLayout.railWidth,
         padding: const EdgeInsets.symmetric(
-          vertical: BreezeSpacing.lg,
+          vertical: BreezeSpacing.md,
           horizontal: BreezeSpacing.sm,
         ),
         decoration: BoxDecoration(
@@ -342,7 +342,7 @@ class _ExpressiveDesktopRail extends StatelessWidget {
           child: Column(
             children: [
               PipMascot(
-                size: 56,
+                size: 50,
                 mood: switch (selectedIndex) {
                   0 => PipMood.breezy,
                   1 => PipMood.calm,
@@ -350,7 +350,7 @@ class _ExpressiveDesktopRail extends StatelessWidget {
                 },
                 reduceMotion: reduceMotion,
               ),
-              const SizedBox(height: BreezeSpacing.xs),
+              const SizedBox(height: 2),
               Text(
                 'Breeze',
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
@@ -358,13 +358,13 @@ class _ExpressiveDesktopRail extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
               ),
-              const SizedBox(height: BreezeSpacing.lg),
+              const SizedBox(height: BreezeSpacing.md),
               _WriteActionFab(
                 onTap: onWriteTap,
                 reduceMotion: reduceMotion,
                 compact: false,
               ),
-              const SizedBox(height: BreezeSpacing.xl),
+              const SizedBox(height: BreezeSpacing.md),
               _RailItem(
                 icon: Symbols.home,
                 label: 'Today',
@@ -372,7 +372,7 @@ class _ExpressiveDesktopRail extends StatelessWidget {
                 reduceMotion: reduceMotion,
                 onTap: () => onSelect(0),
               ),
-              const SizedBox(height: BreezeSpacing.sm),
+              const SizedBox(height: BreezeSpacing.xs),
               _RailItem(
                 icon: Symbols.calendar_month,
                 label: 'Calendar',
@@ -380,7 +380,7 @@ class _ExpressiveDesktopRail extends StatelessWidget {
                 reduceMotion: reduceMotion,
                 onTap: () => onSelect(1),
               ),
-              const SizedBox(height: BreezeSpacing.sm),
+              const SizedBox(height: BreezeSpacing.xs),
               _RailItem(
                 icon: Symbols.bar_chart,
                 label: 'Stats',
