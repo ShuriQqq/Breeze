@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:breeze/core/theme/breeze_motion.dart';
 import 'package:breeze/core/theme/breeze_palette.dart';
 import 'package:breeze/core/theme/breeze_theme.dart';
+import 'package:breeze/core/theme/breeze_tokens.dart';
+import 'package:breeze/core/widgets/breeze_shape_widgets.dart';
 import 'package:breeze/data/models/stats_models.dart';
 
-/// Weather mood distribution proportions (shown only when moods exist).
+/// Weather mood distribution proportions with M3E mood badges & animated bars.
 class MoodBreakdownCard extends StatelessWidget {
   const MoodBreakdownCard({super.key, required this.items});
 
@@ -11,19 +14,11 @@ class MoodBreakdownCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final colors = BreezeColors.of(context);
     final totalMoodDays = items.fold<int>(0, (sum, item) => sum + item.dayCount);
 
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: colors.bubbleSurface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.42),
-        ),
-      ),
+    return BreezeSurfaceCard(
+      borderRadius: BreezeRadii.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -48,7 +43,7 @@ class MoodBreakdownCard extends StatelessWidget {
           const SizedBox(height: 14),
           for (var i = 0; i < items.length; i++) ...[
             _MoodRow(item: items[i]),
-            if (i < items.length - 1) const SizedBox(height: 12),
+            if (i < items.length - 1) const SizedBox(height: BreezeSpacing.md),
           ],
         ],
       ),
@@ -67,14 +62,15 @@ class _MoodRow extends StatelessWidget {
     final colors = BreezeColors.of(context);
     final pct = (item.share * 100).round();
     final moodColor = item.mood.color(colors);
+    final reduce = BreezeMotion.shouldReduceMotion(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Text(item.mood.emoji, style: const TextStyle(fontSize: 16)),
-            const SizedBox(width: 8),
+            BreezeMoodBadge(mood: item.mood, size: 28),
+            const SizedBox(width: BreezeSpacing.sm),
             Expanded(
               child: Text(
                 item.mood.label,
@@ -95,20 +91,27 @@ class _MoodRow extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         ClipRRect(
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BreezeRadii.fullPill,
           child: Container(
             height: 8,
             width: double.infinity,
             color: scheme.surfaceContainerLow,
-            child: FractionallySizedBox(
-              alignment: Alignment.centerLeft,
-              widthFactor: item.share.clamp(0.0, 1.0),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: moodColor,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-              ),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween<double>(end: item.share.clamp(0.0, 1.0)),
+              duration: reduce ? Duration.zero : BreezeMotion.expressiveDuration,
+              curve: BreezeMotion.enterCurve,
+              builder: (context, widthFactor, _) {
+                return FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: widthFactor,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: moodColor,
+                      borderRadius: BreezeRadii.fullPill,
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         ),

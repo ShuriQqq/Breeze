@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:breeze/core/theme/breeze_motion.dart';
 import 'package:breeze/core/theme/breeze_palette.dart';
 import 'package:breeze/core/theme/breeze_theme.dart';
+import 'package:breeze/core/theme/breeze_tokens.dart';
+import 'package:breeze/core/widgets/breeze_shape_widgets.dart';
 import 'package:breeze/data/models/stats_models.dart';
 
 /// Four-bucket local time-of-day writing rhythm distribution card.
@@ -26,18 +29,10 @@ class TimeOfDayRhythmCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final colors = BreezeColors.of(context);
 
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: colors.bubbleSurface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.42),
-        ),
-      ),
+    return BreezeSurfaceCard(
+      borderRadius: BreezeRadii.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -57,7 +52,7 @@ class TimeOfDayRhythmCard extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: colors.streakAccent.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BreezeRadii.fullPill,
                   ),
                   child: Text(
                     'Peak · ${peak!.slot.label}',
@@ -76,7 +71,7 @@ class TimeOfDayRhythmCard extends StatelessWidget {
               bucket: buckets[i],
               isPeak: peak?.slot == buckets[i].slot,
             ),
-            if (i < buckets.length - 1) const SizedBox(height: 12),
+            if (i < buckets.length - 1) const SizedBox(height: BreezeSpacing.md),
           ],
         ],
       ),
@@ -101,6 +96,7 @@ class _BucketRow extends StatelessWidget {
     final colors = BreezeColors.of(context);
     final pct = (bucket.share * 100).round();
     final barColor = isPeak ? colors.streakAccent : scheme.primary;
+    final reduce = BreezeMotion.shouldReduceMotion(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -112,7 +108,7 @@ class _BucketRow extends StatelessWidget {
               size: 16,
               color: isPeak ? colors.streakAccent : colors.inkMuted,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: BreezeSpacing.sm),
             Expanded(
               child: Text.rich(
                 TextSpan(
@@ -137,7 +133,7 @@ class _BucketRow extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: BreezeSpacing.sm),
             Text(
               '${bucket.entryCount} ($pct%)',
               style: Theme.of(context)
@@ -153,20 +149,27 @@ class _BucketRow extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         ClipRRect(
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BreezeRadii.fullPill,
           child: Container(
             height: 8,
             width: double.infinity,
             color: scheme.surfaceContainerLow,
-            child: FractionallySizedBox(
-              alignment: Alignment.centerLeft,
-              widthFactor: bucket.share.clamp(0.0, 1.0),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: barColor,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-              ),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween<double>(end: bucket.share.clamp(0.0, 1.0)),
+              duration: reduce ? Duration.zero : BreezeMotion.expressiveDuration,
+              curve: BreezeMotion.enterCurve,
+              builder: (context, widthFactor, _) {
+                return FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: widthFactor,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: barColor,
+                      borderRadius: BreezeRadii.fullPill,
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         ),

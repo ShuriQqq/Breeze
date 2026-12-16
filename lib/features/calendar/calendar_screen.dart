@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:breeze/core/theme/breeze_palette.dart';
+import 'package:breeze/core/theme/breeze_tokens.dart';
 import 'package:breeze/core/utils/date_key.dart';
+import 'package:breeze/core/widgets/breeze_shape_widgets.dart';
+import 'package:breeze/core/widgets/pip_mascot.dart';
 import 'package:breeze/data/models/hub_and_search_models.dart';
 import 'package:breeze/data/models/journal_models.dart';
 import 'package:breeze/data/providers/app_providers.dart';
@@ -12,7 +15,7 @@ import 'package:breeze/features/search/search_screen.dart';
 import 'package:breeze/features/settings/settings_screen.dart';
 import 'package:breeze/features/stream/stream_screen.dart';
 
-/// Dedicated Calendar screen with fast Year/Month jumper & day preview card.
+/// Dedicated adaptive Calendar screen with fast Year/Month jumper & Pip preview.
 class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({super.key});
 
@@ -93,100 +96,146 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     );
     final selectedKey = DateKeyUtils.toDayKey(_selectedDate);
     final previewAsync = ref.watch(dayPreviewProvider(selectedKey));
+    final themeSettings = ref.watch(themeSettingsProvider);
     final daysByKey = monthAsync.valueOrNull ?? const <String, JournalDay>{};
     final preview = previewAsync.valueOrNull;
+    final isCompact = BreezeLayout.isCompact(context);
+    final bottomPad = isCompact ? 112.0 : 40.0;
 
-    return CustomScrollView(
-      slivers: [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 10, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Calendar',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.headlineSmall,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final useSplit = constraints.maxWidth >= 800;
+        final horizontalPad = constraints.maxWidth >= 600
+            ? BreezeSpacing.xl
+            : BreezeSpacing.lg;
+
+        final calendarGrid = MonthCalendarGrid(
+          focusedMonth: _focusedMonth,
+          selectedDate: _selectedDate,
+          daysByKey: daysByKey,
+          onSelectDate: (date) => setState(() => _selectedDate = date),
+          onPrevMonth: () => setState(() {
+            _focusedMonth = DateTime(
+              _focusedMonth.year,
+              _focusedMonth.month - 1,
+              1,
+            );
+          }),
+          onNextMonth: () => setState(() {
+            _focusedMonth = DateTime(
+              _focusedMonth.year,
+              _focusedMonth.month + 1,
+              1,
+            );
+          }),
+          onHeaderTap: _openJumper,
+          onJumpToday: () {
+            final now = DateTime.now();
+            setState(() {
+              _focusedMonth = DateTime(now.year, now.month, 1);
+              _selectedDate = DateTime(now.year, now.month, now.day);
+            });
+          },
+        );
+
+        final previewCard = _SelectedDayPreviewCard(
+          date: _selectedDate,
+          preview: preview,
+          reduceMotion: themeSettings.reduceMotion,
+          onOpenDay: () => _openDay(_selectedDate),
+        );
+
+        return Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: BreezeLayout.maxDashboardWidth,
+            ),
+            child: CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      horizontalPad,
+                      BreezeSpacing.md,
+                      horizontalPad - 6,
+                      BreezeSpacing.sm,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Calendar',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.headlineSmall,
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Breeze Back (Random day)',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: _breezeBack,
+                          icon: const Icon(Symbols.casino),
+                        ),
+                        IconButton(
+                          tooltip: 'Search entries',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const SearchScreen(),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Symbols.search),
+                        ),
+                        IconButton(
+                          tooltip: 'Settings',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const SettingsScreen(),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Symbols.settings),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Breeze Back (Random day)',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: _breezeBack,
-                  icon: const Icon(Symbols.casino),
-                ),
-                IconButton(
-                  tooltip: 'Search entries',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const SearchScreen(),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Symbols.search),
-                ),
-                IconButton(
-                  tooltip: 'Settings',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const SettingsScreen(),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Symbols.settings),
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    horizontalPad,
+                    BreezeSpacing.xs,
+                    horizontalPad,
+                    bottomPad,
+                  ),
+                  sliver: SliverList.list(
+                    children: [
+                      if (useSplit)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(flex: 6, child: calendarGrid),
+                            const SizedBox(width: BreezeSpacing.lg),
+                            Expanded(flex: 4, child: previewCard),
+                          ],
+                        )
+                      else ...[
+                        calendarGrid,
+                        const SizedBox(height: BreezeSpacing.md),
+                        previewCard,
+                      ],
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 108),
-          sliver: SliverList.list(
-            children: [
-              MonthCalendarGrid(
-                focusedMonth: _focusedMonth,
-                selectedDate: _selectedDate,
-                daysByKey: daysByKey,
-                onSelectDate: (date) => setState(() => _selectedDate = date),
-                onPrevMonth: () => setState(() {
-                  _focusedMonth = DateTime(
-                    _focusedMonth.year,
-                    _focusedMonth.month - 1,
-                    1,
-                  );
-                }),
-                onNextMonth: () => setState(() {
-                  _focusedMonth = DateTime(
-                    _focusedMonth.year,
-                    _focusedMonth.month + 1,
-                    1,
-                  );
-                }),
-                onHeaderTap: _openJumper,
-                onJumpToday: () {
-                  final now = DateTime.now();
-                  setState(() {
-                    _focusedMonth = DateTime(now.year, now.month, 1);
-                    _selectedDate = DateTime(now.year, now.month, now.day);
-                  });
-                },
-              ),
-              const SizedBox(height: 14),
-              _SelectedDayPreviewCard(
-                date: _selectedDate,
-                preview: preview,
-                onOpenDay: () => _openDay(_selectedDate),
-              ),
-            ],
-          ),
-        ),
-      ],
+        );
+      },
     );
   }
 }
@@ -195,34 +244,43 @@ class _SelectedDayPreviewCard extends StatelessWidget {
   const _SelectedDayPreviewCard({
     required this.date,
     required this.preview,
+    required this.reduceMotion,
     required this.onOpenDay,
   });
 
   final DateTime date;
   final DayPreview? preview;
+  final bool reduceMotion;
   final VoidCallback onOpenDay;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final colors = BreezeColors.of(context);
     final hasEntries = (preview?.day.entryCount ?? 0) > 0;
     final count = preview?.day.entryCount ?? 0;
+    final mood = preview?.day.mood;
+    final isCompleted = preview?.day.isCompleted ?? false;
+    final pipMood = isCompleted
+        ? PipMood.happy
+        : (mood != null
+            ? PipMood.fromWeatherMood(mood)
+            : (hasEntries ? PipMood.breezy : PipMood.calm));
 
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: colors.bubbleSurface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.42),
-        ),
-      ),
+    return BreezeSurfaceCard(
+      borderRadius: BreezeRadii.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
+              PipMascot(
+                size: 46,
+                mood: pipMood,
+                interactive: false,
+                reduceMotion: reduceMotion,
+                decorative: true,
+              ),
+              const SizedBox(width: BreezeSpacing.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -251,12 +309,9 @@ class _SelectedDayPreviewCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (preview?.day.mood != null) ...[
-                Text(
-                  preview!.day.mood!.emoji,
-                  style: const TextStyle(fontSize: 18),
-                ),
-                const SizedBox(width: 8),
+              if (mood != null) ...[
+                BreezeMoodBadge(mood: mood, size: 32),
+                const SizedBox(width: BreezeSpacing.sm),
               ],
               FilledButton(
                 onPressed: onOpenDay,
@@ -272,7 +327,7 @@ class _SelectedDayPreviewCard extends StatelessWidget {
             ],
           ),
           if (preview != null && preview!.latestSnippet.isNotEmpty) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: BreezeSpacing.md),
             Text(
               preview!.latestSnippet,
               maxLines: 3,

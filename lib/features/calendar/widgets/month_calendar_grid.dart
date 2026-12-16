@@ -4,7 +4,9 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:breeze/core/theme/breeze_motion.dart';
 import 'package:breeze/core/theme/breeze_palette.dart';
 import 'package:breeze/core/theme/breeze_theme.dart';
+import 'package:breeze/core/theme/breeze_tokens.dart';
 import 'package:breeze/core/utils/date_key.dart';
+import 'package:breeze/core/widgets/breeze_shape_widgets.dart';
 import 'package:breeze/data/models/journal_models.dart';
 
 /// Expressive Material 3 month calendar grid with logged/completed/mood markers.
@@ -46,15 +48,9 @@ class MonthCalendarGrid extends StatelessWidget {
     final leadingBlanks = firstOfMonth.weekday - 1; // Mon=1 -> 0 blanks
     final totalCells = ((leadingBlanks + daysInMonth + 6) ~/ 7) * 7;
 
-    return Container(
+    return BreezeSurfaceCard(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
-      decoration: BoxDecoration(
-        color: colors.bubbleSurface,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.42),
-        ),
-      ),
+      borderRadius: BreezeRadii.heroCard,
       child: Column(
         children: [
           Row(
@@ -63,46 +59,53 @@ class MonthCalendarGrid extends StatelessWidget {
                 child: Row(
                   children: [
                     Flexible(
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(999),
-                        onTap: onHeaderTap,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 6,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Flexible(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    DateFormat('MMMM yyyy').format(firstOfMonth),
-                                    maxLines: 1,
-                                    softWrap: false,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium
-                                        ?.copyWith(fontWeight: FontWeight.w700),
+                      child: Material(
+                        color: scheme.surfaceContainerLow,
+                        borderRadius: BreezeRadii.fullPill,
+                        child: InkWell(
+                          borderRadius: BreezeRadii.fullPill,
+                          onTap: onHeaderTap,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 7,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      DateFormat('MMMM yyyy')
+                                          .format(firstOfMonth),
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 4),
-                              const Icon(Symbols.arrow_drop_down, size: 20),
-                            ],
+                                const SizedBox(width: 4),
+                                const Icon(Symbols.arrow_drop_down, size: 20),
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
                     if (!isCurrentMonth) ...[
-                      const SizedBox(width: 4),
+                      const SizedBox(width: 6),
                       TextButton(
                         onPressed: onJumpToday,
                         style: TextButton.styleFrom(
                           visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
                         ),
                         child: const Text('Today'),
                       ),
@@ -124,7 +127,7 @@ class MonthCalendarGrid extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: BreezeSpacing.sm),
           Row(
             children: _weekdays
                 .map(
@@ -142,7 +145,7 @@ class MonthCalendarGrid extends StatelessWidget {
                 )
                 .toList(),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: BreezeSpacing.sm),
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -151,7 +154,7 @@ class MonthCalendarGrid extends StatelessWidget {
               crossAxisCount: 7,
               mainAxisSpacing: 6,
               crossAxisSpacing: 4,
-              childAspectRatio: 0.84,
+              childAspectRatio: 0.86,
             ),
             itemBuilder: (context, index) {
               final dayNumber = index - leadingBlanks + 1;
@@ -183,31 +186,34 @@ class MonthCalendarGrid extends StatelessWidget {
                 bg = colors.streakAccent.withValues(alpha: 0.16);
                 fg = colors.inkPrimary;
                 border = Border.all(
-                  color: colors.streakAccent.withValues(alpha: 0.7),
-                  width: 1.4,
+                  color: colors.streakAccent.withValues(alpha: 0.72),
+                  width: 1.5,
                 );
               } else if (hasEntry) {
-                bg = scheme.primary.withValues(alpha: 0.11);
-                fg = colors.inkPrimary;
+                bg = scheme.primaryContainer.withValues(alpha: 0.55);
+                fg = scheme.onPrimaryContainer;
                 border = isToday
-                    ? Border.all(color: scheme.primary, width: 1.5)
+                    ? Border.all(color: scheme.primary, width: 1.6)
                     : null;
               } else {
                 bg = Colors.transparent;
                 fg = isToday ? scheme.primary : colors.inkPrimary;
                 border = isToday
-                    ? Border.all(color: scheme.primary, width: 1.5)
+                    ? Border.all(color: scheme.primary, width: 1.6)
                     : null;
               }
 
               return BreezePressable(
                 onTap: () => onSelectDate(date),
                 child: AnimatedContainer(
-                  duration: BreezeMotion.microDuration,
+                  duration: BreezeMotion.stateDuration,
+                  curve: BreezeMotion.enterCurve,
                   clipBehavior: Clip.antiAlias,
                   decoration: BoxDecoration(
                     color: bg,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: isSelected || isCompleted
+                        ? BreezeRadii.medium
+                        : BreezeRadii.innerTile,
                     border: border,
                   ),
                   child: Column(
@@ -226,7 +232,7 @@ class MonthCalendarGrid extends StatelessWidget {
                             ?.merge(BreezeTheme.tabularStyle)
                             .copyWith(
                               fontSize: 14,
-                              height: 1.05,
+                              height: 1.08,
                               fontWeight: isSelected || isToday || hasEntry
                                   ? FontWeight.w700
                                   : FontWeight.w500,

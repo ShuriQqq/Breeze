@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:material_new_shapes/material_new_shapes.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:breeze/core/theme/breeze_palette.dart';
 import 'package:breeze/core/theme/breeze_theme.dart';
+import 'package:breeze/core/theme/breeze_tokens.dart';
+import 'package:breeze/core/widgets/breeze_shape_widgets.dart';
 import 'package:breeze/data/models/stats_models.dart';
 
-/// Expressive 2x2 streak & completion summary plus volume totals strip.
+/// Expressive 2x2 streak & completion summary with M3E shape emblems and totals.
 class StatsOverviewCard extends StatelessWidget {
   const StatsOverviewCard({super.key, required this.snapshot});
 
@@ -17,15 +20,8 @@ class StatsOverviewCard extends StatelessWidget {
     final completionPct = (snapshot.completionRate * 100).round();
     final avgWords = snapshot.avgWordsPerActiveDay.round();
 
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: colors.bubbleSurface,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.42),
-        ),
-      ),
+    return BreezeSurfaceCard(
+      borderRadius: BreezeRadii.heroCard,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -36,7 +32,8 @@ class StatsOverviewCard extends StatelessWidget {
                   icon: Symbols.local_fire_department,
                   iconColor: colors.streakAccent,
                   fillIcon: snapshot.currentStreak > 0,
-                  tint: colors.streakAccent.withValues(alpha: 0.12),
+                  shape: MaterialShapes.cookie9Sided,
+                  tint: colors.streakAccent.withValues(alpha: 0.13),
                   value: snapshot.currentStreak == 1
                       ? '1 day'
                       : '${snapshot.currentStreak} days',
@@ -48,6 +45,7 @@ class StatsOverviewCard extends StatelessWidget {
                 child: _MetricTile(
                   icon: Symbols.emoji_events,
                   iconColor: colors.streakAccent,
+                  shape: MaterialShapes.sunny,
                   tint: scheme.surfaceContainerLow,
                   value: snapshot.longestStreak == 1
                       ? '1 day'
@@ -64,7 +62,8 @@ class StatsOverviewCard extends StatelessWidget {
                 child: _MetricTile(
                   icon: Symbols.calendar_month,
                   iconColor: scheme.primary,
-                  tint: scheme.primary.withValues(alpha: 0.1),
+                  shape: MaterialShapes.clover4Leaf,
+                  tint: scheme.primaryContainer.withValues(alpha: 0.5),
                   value: '${snapshot.totalActiveDays}',
                   label: 'Active days',
                 ),
@@ -75,6 +74,7 @@ class StatsOverviewCard extends StatelessWidget {
                   icon: Symbols.verified,
                   iconColor: scheme.primary,
                   fillIcon: snapshot.completedDays > 0,
+                  shape: MaterialShapes.softBurst,
                   tint: scheme.surfaceContainerLow,
                   value: '$completionPct%',
                   label: snapshot.totalActiveDays == 0
@@ -84,10 +84,10 @@ class StatsOverviewCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: BreezeSpacing.lg),
           Divider(
             height: 1,
-            color: scheme.outlineVariant.withValues(alpha: 0.4),
+            color: scheme.outlineVariant.withValues(alpha: 0.45),
           ),
           const SizedBox(height: 14),
           Row(
@@ -113,7 +113,7 @@ class StatsOverviewCard extends StatelessWidget {
             ],
           ),
           if (snapshot.totalActiveDays > 0) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: BreezeSpacing.md),
             Center(
               child: Container(
                 padding: const EdgeInsets.symmetric(
@@ -122,7 +122,7 @@ class StatsOverviewCard extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: scheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BreezeRadii.fullPill,
                 ),
                 child: Text(
                   'Avg $avgWords ${avgWords == 1 ? 'word' : 'words'} / active day',
@@ -154,6 +154,7 @@ class _MetricTile extends StatelessWidget {
   const _MetricTile({
     required this.icon,
     required this.iconColor,
+    required this.shape,
     required this.tint,
     required this.value,
     required this.label,
@@ -162,6 +163,7 @@ class _MetricTile extends StatelessWidget {
 
   final IconData icon;
   final Color iconColor;
+  final RoundedPolygon shape;
   final Color tint;
   final String value;
   final String label;
@@ -171,18 +173,26 @@ class _MetricTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = BreezeColors.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
         color: tint,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BreezeRadii.medium,
       ),
       child: Row(
         children: [
-          Icon(
-            icon,
-            size: 22,
-            fill: fillIcon ? 1 : 0,
-            color: iconColor,
+          Container(
+            width: 36,
+            height: 36,
+            decoration: ShapeDecoration(
+              color: iconColor.withValues(alpha: 0.14),
+              shape: BreezePolygonBorder(polygon: shape),
+            ),
+            child: Icon(
+              icon,
+              size: 19,
+              fill: fillIcon ? 1 : 0,
+              color: iconColor,
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -233,7 +243,7 @@ class _VolumeColumn extends StatelessWidget {
           value,
           style: Theme.of(context)
               .textTheme
-              .titleMedium
+              .titleLarge
               ?.copyWith(fontWeight: FontWeight.w700)
               .merge(BreezeTheme.tabularStyle),
         ),

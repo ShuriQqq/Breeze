@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
-import 'package:breeze/core/theme/breeze_motion.dart';
 import 'package:breeze/core/theme/breeze_palette.dart';
+import 'package:breeze/core/theme/breeze_tokens.dart';
 import 'package:breeze/core/utils/date_key.dart';
+import 'package:breeze/core/widgets/breeze_shape_widgets.dart';
 import 'package:breeze/data/media/media_storage_service.dart';
 import 'package:breeze/data/models/journal_models.dart';
 
@@ -31,83 +32,72 @@ class SearchResultCard extends StatelessWidget {
         : mediaStorage?.resolveFile(firstMedia.relativePath);
     final hasThumb = thumbFile != null && thumbFile.existsSync();
 
-    return BreezePressable(
+    return BreezeSurfaceCard(
+      padding: BreezeSpacing.compactCardPadding,
+      borderRadius: BreezeRadii.medium,
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: colors.bubbleSurface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: scheme.outlineVariant.withValues(alpha: 0.42),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.primaryContainer.withValues(alpha: 0.72),
+                        borderRadius: BreezeRadii.fullPill,
+                      ),
+                      child: Text(
+                        '${DateKeyUtils.formatHeaderDate(date)} · ${DateKeyUtils.formatHeaderSubtitle(date)}',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: scheme.onPrimaryContainer,
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                    ),
+                    const SizedBox(width: BreezeSpacing.sm),
+                    Text(
+                      DateKeyUtils.formatTimeLabel(entry.createdAt),
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
+                    const Spacer(),
+                    if (entry.isStarred)
+                      Icon(
+                        Symbols.star,
+                        size: 16,
+                        fill: 1,
+                        color: colors.streakAccent,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: BreezeSpacing.sm),
+                _HighlightedSnippet(
+                  snippet: hit.snippet.trim().isNotEmpty
+                      ? hit.snippet
+                      : (entry.hasMedia ? 'Photo attachment' : ''),
+                ),
+              ],
+            ),
           ),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: scheme.primary.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          '${DateKeyUtils.formatHeaderDate(date)} · ${DateKeyUtils.formatHeaderSubtitle(date)}',
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelSmall
-                              ?.copyWith(
-                                color: scheme.primary,
-                                fontWeight: FontWeight.w700,
-                              ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        DateKeyUtils.formatTimeLabel(entry.createdAt),
-                        style: Theme.of(context).textTheme.labelSmall,
-                      ),
-                      const Spacer(),
-                      if (entry.isStarred)
-                        Icon(
-                          Symbols.star,
-                          size: 16,
-                          fill: 1,
-                          color: colors.streakAccent,
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  _HighlightedSnippet(
-                    snippet: hit.snippet.trim().isNotEmpty
-                        ? hit.snippet
-                        : (entry.hasMedia ? 'Photo attachment' : ''),
-                  ),
-                ],
+          if (hasThumb) ...[
+            const SizedBox(width: BreezeSpacing.md),
+            ClipRRect(
+              borderRadius: BreezeRadii.innerTile,
+              child: SizedBox(
+                width: 60,
+                height: 60,
+                child: Image.file(thumbFile, fit: BoxFit.cover),
               ),
             ),
-            if (hasThumb) ...[
-              const SizedBox(width: 12),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: SizedBox(
-                  width: 60,
-                  height: 60,
-                  child: Image.file(thumbFile, fit: BoxFit.cover),
-                ),
-              ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }
