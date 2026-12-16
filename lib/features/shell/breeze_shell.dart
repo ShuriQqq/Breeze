@@ -2,10 +2,15 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_new_shapes/material_new_shapes.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:breeze/core/theme/breeze_motion.dart';
 import 'package:breeze/core/theme/breeze_palette.dart';
+import 'package:breeze/core/theme/breeze_tokens.dart';
 import 'package:breeze/core/utils/haptics.dart';
+import 'package:breeze/core/widgets/breeze_shape_widgets.dart';
+import 'package:breeze/core/widgets/breeze_sky_backdrop.dart';
+import 'package:breeze/core/widgets/pip_mascot.dart';
 import 'package:breeze/data/providers/app_providers.dart';
 import 'package:breeze/data/providers/settings_providers.dart';
 import 'package:breeze/features/calendar/calendar_screen.dart';
@@ -14,7 +19,9 @@ import 'package:breeze/features/stats/stats_screen.dart';
 import 'package:breeze/features/stream/stream_screen.dart';
 import 'package:breeze/features/system/breeze_system_service.dart';
 
-/// Root 3-tab app shell with a floating Material 3 Expressive pill nav bar.
+/// Root adaptive 3-tab app shell with a floating Material 3 Expressive pill
+/// dock on compact screens and an expressive Pip-perched navigation rail on
+/// desktop/tablet viewports.
 class BreezeShell extends ConsumerStatefulWidget {
   const BreezeShell({super.key});
 
@@ -22,15 +29,23 @@ class BreezeShell extends ConsumerStatefulWidget {
   ConsumerState<BreezeShell> createState() => _BreezeShellState();
 }
 
-class _BreezeShellState extends ConsumerState<BreezeShell> {
+class _BreezeShellState extends ConsumerState<BreezeShell>
+    with SingleTickerProviderStateMixin {
   int _selectedIndex = 0;
+  int _previousIndex = 0;
   bool _isTodayStreamOpen = false;
+  late final AnimationController _tabAnim;
   StreamSubscription<Uri?>? _widgetClickSub;
   StreamSubscription<void>? _dbChangesSub;
 
   @override
   void initState() {
     super.initState();
+    _tabAnim = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 200),
+      value: 1.0,
+    );
     final launchToToday = ref.read(appSettingsProvider).launchToTodayStream ||
         ref.read(initialLaunchToTodayProvider);
     if (launchToToday) {
@@ -53,6 +68,7 @@ class _BreezeShellState extends ConsumerState<BreezeShell> {
 
   @override
   void dispose() {
+    _tabAnim.dispose();
     _widgetClickSub?.cancel();
     _dbChangesSub?.cancel();
     super.dispose();
@@ -63,6 +79,24 @@ class _BreezeShellState extends ConsumerState<BreezeShell> {
       hubRepository: ref.read(hubRepositoryProvider),
       journalRepository: ref.read(journalRepositoryProvider),
     );
+  }
+
+  void _selectTab(int index) {
+    if (index == _selectedIndex) return;
+    BreezeHaptics.selection();
+    setState(() {
+      _previousIndex = _selectedIndex;
+      _selectedIndex = index;
+    });
+    final reduce = BreezeMotion.shouldReduceMotion(
+      context,
+      override: ref.read(themeSettingsProvider).reduceMotion,
+    );
+    if (reduce) {
+      _tabAnim.value = 1.0;
+    } else {
+      _tabAnim.forward(from: 0.0);
+    }
   }
 
   void _openToday({bool animated = true, bool fromExternalTrigger = false}) {
@@ -99,125 +133,426 @@ class _BreezeShellState extends ConsumerState<BreezeShell> {
 
   @override
   Widget build(BuildContext context) {
+    final themeSettings = ref.watch(themeSettingsProvider);
+    final isCompact = BreezeLayout.isCompact(context);
+    final reduce = BreezeMotion.shouldReduceMotion(
+      context,
+      override: themeSettings.reduceMotion,
+    );
+    final slideDirection = _selectedIndex >= _previousIndex ? 1.0 : -1.0;
+
+    final stack = IndexedStack(
+      index: _selectedIndex,
+      children: const [
+        HubScreen(),
+        CalendarScreen(),
+        StatsScreen(),
+      ],
+    );
+
+    final tabContent = reduce
+        ? stack
+        : AnimatedBuilder(
+            animation: _tabAnim,
+            builder: (context, child) {
+              final curved = BreezeMotion.enterCurve.transform(_tabAnim.value);
+              final opacity = (0.35 + 0.65 * curved).clamp(0.0, 1.0);
+              final dx = (1.0 - curved) * 14.0 * slideDirection;
+              return FadeTransition(
+                opacity: AlwaysStoppedAnimation(opacity),
+                child: Transform.translate(
+                  offset: Offset(dx, 0),
+                  child: child,
+                ),
+              );
+            },
+            child: stack,
+          );
+
+    return Scaffold(
+      body: BreezeSkyBackdrop(
+        reduceMotion: themeSettings.reduceMotion,
+        child: SafeArea(
+          bottom: false,
+          child: isCompact
+              ? Stack(
+                  children: [
+                    Positioned.fill(child: tabContent),
+                    Positioned(
+                      left: BreezeSpacing.lg,
+                      right: BreezeSpacing.lg,
+                      bottom: 0,
+                      child: SafeArea(
+                        top: false,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 14),
+                          child: _CompactFloatingDock(
+                            selectedIndex: _selectedIndex,
+                            onSelect: _selectTab,
+                            onWriteTap: _openToday,
+                            reduceMotion: themeSettings.reduceMotion,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+              : Row(
+                  children: [
+                    _ExpressiveDesktopRail(
+                      selectedIndex: _selectedIndex,
+                      onSelect: _selectTab,
+                      onWriteTap: _openToday,
+                      reduceMotion: themeSettings.reduceMotion,
+                    ),
+                    Expanded(child: tabContent),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CompactFloatingDock extends StatelessWidget {
+  const _CompactFloatingDock({
+    required this.selectedIndex,
+    required this.onSelect,
+    required this.onWriteTap,
+    required this.reduceMotion,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onSelect;
+  final VoidCallback onWriteTap;
+  final bool reduceMotion;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final colors = BreezeColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Row(
+      children: [
+        Expanded(
+          child: Container(
+            height: 64,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            decoration: BoxDecoration(
+              color: isDark
+                  ? scheme.surfaceContainerHigh
+                  : colors.bubbleSurface,
+              borderRadius: BreezeRadii.fullPill,
+              border: Border.all(
+                color: scheme.outlineVariant.withValues(
+                  alpha: isDark ? 0.6 : 0.72,
+                ),
+              ),
+              boxShadow: isDark
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: colors.inkPrimary.withValues(alpha: 0.08),
+                        blurRadius: 20,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+            ),
+            child: Row(
+              children: [
+                _NavPillItem(
+                  icon: Symbols.home,
+                  label: 'Today',
+                  selected: selectedIndex == 0,
+                  reduceMotion: reduceMotion,
+                  onTap: () => onSelect(0),
+                ),
+                _NavPillItem(
+                  icon: Symbols.calendar_month,
+                  label: 'Calendar',
+                  selected: selectedIndex == 1,
+                  reduceMotion: reduceMotion,
+                  onTap: () => onSelect(1),
+                ),
+                _NavPillItem(
+                  icon: Symbols.bar_chart,
+                  label: 'Stats',
+                  selected: selectedIndex == 2,
+                  reduceMotion: reduceMotion,
+                  onTap: () => onSelect(2),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: BreezeSpacing.sm),
+        _WriteActionFab(
+          onTap: onWriteTap,
+          reduceMotion: reduceMotion,
+          compact: true,
+        ),
+      ],
+    );
+  }
+}
+
+class _ExpressiveDesktopRail extends StatelessWidget {
+  const _ExpressiveDesktopRail({
+    required this.selectedIndex,
+    required this.onSelect,
+    required this.onWriteTap,
+    required this.reduceMotion,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onSelect;
+  final VoidCallback onWriteTap;
+  final bool reduceMotion;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final colors = BreezeColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        BreezeSpacing.lg,
+        BreezeSpacing.lg,
+        BreezeSpacing.sm,
+        BreezeSpacing.lg,
+      ),
+      child: Container(
+        width: BreezeLayout.railWidth,
+        padding: const EdgeInsets.symmetric(
+          vertical: BreezeSpacing.lg,
+          horizontal: BreezeSpacing.sm,
+        ),
+        decoration: BoxDecoration(
+          color: isDark ? scheme.surfaceContainerLow : colors.bubbleSurface,
+          borderRadius: BreezeRadii.heroCard,
+          border: Border.all(
+            color: scheme.outlineVariant.withValues(
+              alpha: isDark ? 0.55 : 0.7,
+            ),
+          ),
+        ),
+        child: Column(
+          children: [
+            PipMascot(
+              size: 56,
+              mood: switch (selectedIndex) {
+                0 => PipMood.breezy,
+                1 => PipMood.calm,
+                _ => PipMood.happy,
+              },
+              reduceMotion: reduceMotion,
+            ),
+            const SizedBox(height: BreezeSpacing.xs),
+            Text(
+              'Breeze',
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+            const SizedBox(height: BreezeSpacing.lg),
+            _WriteActionFab(
+              onTap: onWriteTap,
+              reduceMotion: reduceMotion,
+              compact: false,
+            ),
+            const SizedBox(height: BreezeSpacing.xl),
+            _RailItem(
+              icon: Symbols.home,
+              label: 'Today',
+              selected: selectedIndex == 0,
+              reduceMotion: reduceMotion,
+              onTap: () => onSelect(0),
+            ),
+            const SizedBox(height: BreezeSpacing.sm),
+            _RailItem(
+              icon: Symbols.calendar_month,
+              label: 'Calendar',
+              selected: selectedIndex == 1,
+              reduceMotion: reduceMotion,
+              onTap: () => onSelect(1),
+            ),
+            const SizedBox(height: BreezeSpacing.sm),
+            _RailItem(
+              icon: Symbols.bar_chart,
+              label: 'Stats',
+              selected: selectedIndex == 2,
+              reduceMotion: reduceMotion,
+              onTap: () => onSelect(2),
+            ),
+            const Spacer(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RailItem extends StatelessWidget {
+  const _RailItem({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.reduceMotion,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final bool reduceMotion;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final colors = BreezeColors.of(context);
 
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Stack(
-          children: [
-            IndexedStack(
-              index: _selectedIndex,
-              children: const [
-                HubScreen(),
-                CalendarScreen(),
-                StatsScreen(),
-              ],
-            ),
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: 0,
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Container(
-                          height: 62,
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          decoration: BoxDecoration(
-                            color: colors.bubbleSurface,
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color:
-                                  scheme.outlineVariant.withValues(alpha: 0.45),
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.1),
-                                blurRadius: 18,
-                                offset: const Offset(0, 6),
-                              ),
-                            ],
-                          ),
-                          child: Row(
-                            children: [
-                              _NavPillItem(
-                                icon: Symbols.home,
-                                label: 'Today',
-                                selected: _selectedIndex == 0,
-                                onTap: () {
-                                  BreezeHaptics.selection();
-                                  setState(() => _selectedIndex = 0);
-                                },
-                              ),
-                              _NavPillItem(
-                                icon: Symbols.calendar_month,
-                                label: 'Calendar',
-                                selected: _selectedIndex == 1,
-                                onTap: () {
-                                  BreezeHaptics.selection();
-                                  setState(() => _selectedIndex = 1);
-                                },
-                              ),
-                              _NavPillItem(
-                                icon: Symbols.bar_chart,
-                                label: 'Stats',
-                                selected: _selectedIndex == 2,
-                                onTap: () {
-                                  BreezeHaptics.selection();
-                                  setState(() => _selectedIndex = 2);
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      BreezePressable(
-                        onTap: _openToday,
-                        child: Container(
-                          height: 62,
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          decoration: BoxDecoration(
-                            color: scheme.primary,
-                            borderRadius: BorderRadius.circular(22),
-                            boxShadow: [
-                              BoxShadow(
-                                color: scheme.primary.withValues(alpha: 0.28),
-                                blurRadius: 14,
-                                offset: const Offset(0, 5),
-                              ),
-                            ],
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Symbols.edit_square,
-                                color: scheme.onPrimary,
-                                size: 20,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                'Write',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelLarge
-                                    ?.copyWith(color: scheme.onPrimary),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+    return Tooltip(
+      message: label,
+      child: BreezePressable(
+        reduceMotion: reduceMotion,
+        isButton: true,
+        semanticLabel: label,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              BreezeMorphBadge(
+                startShape: MaterialShapes.circle,
+                endShape: MaterialShapes.clover4Leaf,
+                morphed: selected,
+                size: 48,
+                reduceMotion: reduceMotion,
+                color: selected
+                    ? scheme.primaryContainer
+                    : Colors.transparent,
+                child: Icon(
+                  icon,
+                  size: 22,
+                  fill: selected ? 1 : 0,
+                  color: selected ? scheme.primary : colors.inkMuted,
                 ),
               ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: selected ? scheme.primary : colors.inkMuted,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                    ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WriteActionFab extends StatelessWidget {
+  const _WriteActionFab({
+    required this.onTap,
+    required this.reduceMotion,
+    required this.compact,
+  });
+
+  final VoidCallback onTap;
+  final bool reduceMotion;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    if (!compact) {
+      return Tooltip(
+        message: 'Write today',
+        child: BreezePressable(
+          reduceMotion: reduceMotion,
+          isButton: true,
+          semanticLabel: 'Write today',
+          onTap: onTap,
+          child: Container(
+            width: 68,
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(
+              color: scheme.primary,
+              borderRadius: BreezeRadii.medium,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Symbols.edit_square,
+                  color: scheme.onPrimary,
+                  size: 22,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Write',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: scheme.onPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return BreezePressable(
+      reduceMotion: reduceMotion,
+      isButton: true,
+      semanticLabel: 'Write today',
+      onTap: onTap,
+      child: Container(
+        height: 64,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          color: scheme.primary,
+          borderRadius: BreezeRadii.lg == 24
+              ? const BorderRadius.all(Radius.circular(22))
+              : BreezeRadii.medium,
+          boxShadow: isDark
+              ? null
+              : [
+                  BoxShadow(
+                    color: scheme.primary.withValues(alpha: 0.28),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Symbols.edit_square,
+              color: scheme.onPrimary,
+              size: 20,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              'Write',
+              style: Theme.of(context)
+                  .textTheme
+                  .labelLarge
+                  ?.copyWith(color: scheme.onPrimary),
             ),
           ],
         ),
@@ -231,12 +566,14 @@ class _NavPillItem extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.selected,
+    required this.reduceMotion,
     required this.onTap,
   });
 
   final IconData icon;
   final String label;
   final bool selected;
+  final bool reduceMotion;
   final VoidCallback onTap;
 
   @override
@@ -248,18 +585,21 @@ class _NavPillItem extends StatelessWidget {
       flex: selected ? 22 : 11,
       child: Tooltip(
         message: label,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+        child: BreezePressable(
+          reduceMotion: reduceMotion,
+          pressedScale: 0.94,
+          isButton: true,
+          semanticLabel: label,
           onTap: onTap,
           child: AnimatedContainer(
-            duration: BreezeMotion.microDuration,
+            duration:
+                reduceMotion ? Duration.zero : BreezeMotion.stateDuration,
+            curve: BreezeMotion.enterCurve,
             height: 50,
-            padding: EdgeInsets.symmetric(horizontal: selected ? 8 : 2),
+            padding: EdgeInsets.symmetric(horizontal: selected ? 10 : 2),
             decoration: BoxDecoration(
-              color: selected
-                  ? scheme.primary.withValues(alpha: 0.14)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(999),
+              color: selected ? scheme.primaryContainer : Colors.transparent,
+              borderRadius: BreezeRadii.fullPill,
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -268,7 +608,9 @@ class _NavPillItem extends StatelessWidget {
                   icon,
                   size: 20,
                   fill: selected ? 1 : 0,
-                  color: selected ? scheme.primary : colors.inkMuted,
+                  color: selected
+                      ? scheme.onPrimaryContainer
+                      : colors.inkMuted,
                 ),
                 if (selected) ...[
                   const SizedBox(width: 6),
@@ -281,8 +623,7 @@ class _NavPillItem extends StatelessWidget {
                         maxLines: 1,
                         softWrap: false,
                         style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                              fontSize: 13,
-                              color: scheme.primary,
+                              color: scheme.onPrimaryContainer,
                             ),
                       ),
                     ),

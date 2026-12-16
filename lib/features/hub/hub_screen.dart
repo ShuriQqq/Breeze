@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/symbols.dart';
-import 'package:breeze/core/theme/breeze_motion.dart';
 import 'package:breeze/core/theme/breeze_palette.dart';
+import 'package:breeze/core/theme/breeze_tokens.dart';
 import 'package:breeze/core/utils/date_key.dart';
 import 'package:breeze/core/widgets/breeze_logo_mark.dart';
+import 'package:breeze/core/widgets/breeze_shape_widgets.dart';
+import 'package:breeze/core/widgets/pip_mascot.dart';
 import 'package:breeze/data/models/hub_and_search_models.dart';
 import 'package:breeze/data/models/journal_models.dart';
 import 'package:breeze/data/providers/app_providers.dart';
@@ -16,7 +18,8 @@ import 'package:breeze/features/search/search_screen.dart';
 import 'package:breeze/features/settings/settings_screen.dart';
 import 'package:breeze/features/stream/stream_screen.dart';
 
-/// Cheerful Today Hub showing streaks, Today's CTA, memories, and recent days.
+/// Expressive Today Hub showing Pip's greeting, Today postcard CTA,
+/// kinetic streaks, memories, and recent days.
 class HubScreen extends ConsumerStatefulWidget {
   const HubScreen({super.key});
 
@@ -56,6 +59,8 @@ class _HubScreenState extends ConsumerState<HubScreen> {
     final now = DateTime.now();
     final todayKey = DateKeyUtils.toDayKey(now);
     final colors = BreezeColors.of(context);
+    final isCompact = BreezeLayout.isCompact(context);
+    final bottomPad = isCompact ? 112.0 : 40.0;
 
     final streakAsync = ref.watch(streakSummaryProvider);
     final todayDayAsync = ref.watch(dayStreamProvider(todayKey));
@@ -63,6 +68,7 @@ class _HubScreenState extends ConsumerState<HubScreen> {
     final onThisDayAsync = ref.watch(onThisDayProvider);
     final recentDaysAsync = ref.watch(recentDaysProvider(todayKey));
     final mediaStorage = ref.watch(mediaStorageProvider);
+    final themeSettings = ref.watch(themeSettingsProvider);
 
     final streak = streakAsync.valueOrNull ??
         const StreakSummary(
@@ -75,105 +81,224 @@ class _HubScreenState extends ConsumerState<HubScreen> {
     final todayEntries = todayEntriesAsync.valueOrNull ?? const <JournalEntry>[];
     final onThisDay = onThisDayAsync.valueOrNull ?? const <DayPreview>[];
     final recentDays = recentDaysAsync.valueOrNull ?? const <DayPreview>[];
-    final hasPastDays =
-        recentDays.isNotEmpty || streak.totalActiveDays > (todayEntries.isNotEmpty ? 1 : 0);
+    final hasPastDays = recentDays.isNotEmpty ||
+        streak.totalActiveDays > (todayEntries.isNotEmpty ? 1 : 0);
 
-    return CustomScrollView(
-      slivers: [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 10, 8),
-            child: Row(
-              children: [
-                const BreezeLogoMark(size: 34),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _greetingFor(now),
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      Text(
-                        DateFormat('EEEE, MMMM d').format(now),
-                        style: Theme.of(context)
-                            .textTheme
-                            .labelSmall
-                            ?.copyWith(color: colors.inkMuted),
-                      ),
-                    ],
+    final pipMood = (todayDay?.isCompleted ?? false)
+        ? PipMood.happy
+        : PipMood.fromWeatherMood(todayDay?.mood);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final useBentoRow = constraints.maxWidth >= 780;
+        final horizontalPad = constraints.maxWidth >= 600
+            ? BreezeSpacing.xl
+            : BreezeSpacing.lg;
+
+        return Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: BreezeLayout.maxDashboardWidth,
+            ),
+            child: CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      horizontalPad,
+                      BreezeSpacing.md,
+                      horizontalPad - 6,
+                      BreezeSpacing.sm,
+                    ),
+                    child: Row(
+                      children: [
+                        if (isCompact) ...[
+                          BreezeLogoMark(size: 40, mood: pipMood),
+                          const SizedBox(width: BreezeSpacing.md),
+                        ],
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _greetingFor(now),
+                                style: Theme.of(context).textTheme.headlineSmall,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                DateFormat('EEEE, MMMM d').format(now),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelMedium
+                                    ?.copyWith(color: colors.inkMuted),
+                              ),
+                            ],
+                          ),
+                        ),
+                        _HeaderUtilityButton(
+                          tooltip: 'Search entries',
+                          icon: Symbols.search,
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const SearchScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(width: BreezeSpacing.xs),
+                        _HeaderUtilityButton(
+                          tooltip: 'Settings',
+                          icon: Symbols.settings,
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const SettingsScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Search entries',
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const SearchScreen(),
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    horizontalPad,
+                    BreezeSpacing.sm,
+                    horizontalPad,
+                    bottomPad,
+                  ),
+                  sliver: SliverList.list(
+                    children: [
+                      TodayCtaCard(
+                        today: now,
+                        day: todayDay,
+                        entries: todayEntries,
+                        mediaStorage: mediaStorage,
+                        reduceMotion: themeSettings.reduceMotion,
+                        onTap: () => _openDay(now),
                       ),
-                    );
-                  },
-                  icon: const Icon(Symbols.search),
-                ),
-                IconButton(
-                  tooltip: 'Settings',
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const SettingsScreen(),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Symbols.settings),
+                      const SizedBox(height: BreezeSpacing.lg),
+                      if (useBentoRow)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              flex: 6,
+                              child: StreakHeroCard(
+                                summary: streak,
+                                onDayTap: _openDay,
+                              ),
+                            ),
+                            const SizedBox(width: BreezeSpacing.lg),
+                            Expanded(
+                              flex: 5,
+                              child: MemoryCardsSection(
+                                onThisDay: onThisDay,
+                                hasPastDays: hasPastDays,
+                                onOpenDay: _openDay,
+                                onBreezeBackTap: _breezeBack,
+                              ),
+                            ),
+                          ],
+                        )
+                      else ...[
+                        StreakHeroCard(
+                          summary: streak,
+                          onDayTap: _openDay,
+                        ),
+                        const SizedBox(height: BreezeSpacing.md),
+                        MemoryCardsSection(
+                          onThisDay: onThisDay,
+                          hasPastDays: hasPastDays,
+                          onOpenDay: _openDay,
+                          onBreezeBackTap: _breezeBack,
+                        ),
+                      ],
+                      if (recentDays.isNotEmpty) ...[
+                        const SizedBox(height: BreezeSpacing.xl),
+                        Row(
+                          children: [
+                            Text(
+                              'Recent days',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            const SizedBox(width: BreezeSpacing.sm),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: BreezeSpacing.sm,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerHigh,
+                                borderRadius: BreezeRadii.fullPill,
+                              ),
+                              child: Text(
+                                '${recentDays.length}',
+                                style: Theme.of(context).textTheme.labelSmall,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: BreezeSpacing.md),
+                        for (final preview in recentDays) ...[
+                          _RecentDayCard(
+                            preview: preview,
+                            onTap: () => _openDay(
+                              DateKeyUtils.parseDayKey(preview.day.dayKey),
+                            ),
+                          ),
+                          const SizedBox(height: BreezeSpacing.sm),
+                        ],
+                      ],
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
+        );
+      },
+    );
+  }
+}
+
+class _HeaderUtilityButton extends StatelessWidget {
+  const _HeaderUtilityButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final colors = BreezeColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark
+            ? scheme.surfaceContainerLow
+            : colors.bubbleSurface.withValues(alpha: 0.85),
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.55),
         ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 108),
-          sliver: SliverList.list(
-            children: [
-              TodayCtaCard(
-                today: now,
-                day: todayDay,
-                entries: todayEntries,
-                mediaStorage: mediaStorage,
-                onTap: () => _openDay(now),
-              ),
-              const SizedBox(height: 14),
-              StreakHeroCard(
-                summary: streak,
-                onDayTap: _openDay,
-              ),
-              const SizedBox(height: 14),
-              MemoryCardsSection(
-                onThisDay: onThisDay,
-                hasPastDays: hasPastDays,
-                onOpenDay: _openDay,
-                onBreezeBackTap: _breezeBack,
-              ),
-              if (recentDays.isNotEmpty) ...[
-                const SizedBox(height: 20),
-                Text(
-                  'Recent days',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 10),
-                for (final preview in recentDays) ...[
-                  _RecentDayCard(
-                    preview: preview,
-                    onTap: () =>
-                        _openDay(DateKeyUtils.parseDayKey(preview.day.dayKey)),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-              ],
-            ],
-          ),
-        ),
-      ],
+      ),
+      child: IconButton(
+        tooltip: tooltip,
+        onPressed: onTap,
+        icon: Icon(icon, color: colors.inkPrimary, size: 21),
+      ),
     );
   }
 }
@@ -186,75 +311,70 @@ class _RecentDayCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final colors = BreezeColors.of(context);
     final date = DateKeyUtils.parseDayKey(preview.day.dayKey);
 
-    return BreezePressable(
+    return BreezeSurfaceCard(
+      padding: BreezeSpacing.compactCardPadding,
+      borderRadius: BreezeRadii.medium,
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: colors.bubbleSurface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: scheme.outlineVariant.withValues(alpha: 0.42),
-          ),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        DateKeyUtils.formatHeaderDate(date),
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          '${DateKeyUtils.formatHeaderSubtitle(date)} · ${preview.day.entryCount} ${preview.day.entryCount == 1 ? 'thought' : 'thoughts'}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.labelSmall,
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (preview.latestSnippet.isNotEmpty) ...[
-                    const SizedBox(height: 4),
+      child: Row(
+        children: [
+          if (preview.day.mood != null) ...[
+            BreezeMoodBadge(mood: preview.day.mood!, size: 36),
+            const SizedBox(width: BreezeSpacing.md),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
                     Text(
-                      preview.latestSnippet,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodyMedium
-                          ?.copyWith(color: colors.inkMuted),
+                      DateKeyUtils.formatHeaderDate(date),
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    const SizedBox(width: BreezeSpacing.sm),
+                    Flexible(
+                      child: Text(
+                        '${DateKeyUtils.formatHeaderSubtitle(date)} · ${preview.day.entryCount} ${preview.day.entryCount == 1 ? 'thought' : 'thoughts'}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelSmall,
+                      ),
                     ),
                   ],
+                ),
+                if (preview.latestSnippet.isNotEmpty) ...[
+                  const SizedBox(height: BreezeSpacing.xs),
+                  Text(
+                    preview.latestSnippet,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodyMedium
+                        ?.copyWith(color: colors.inkMuted),
+                  ),
                 ],
-              ),
+              ],
             ),
-            const SizedBox(width: 8),
-            if (preview.day.mood != null) ...[
-              Text(preview.day.mood!.emoji, style: const TextStyle(fontSize: 16)),
-              const SizedBox(width: 6),
-            ],
-            if (preview.day.isCompleted)
-              Icon(
-                Symbols.verified,
-                size: 18,
-                fill: 1,
-                color: colors.streakAccent,
-              ),
-          ],
-        ),
+          ),
+          const SizedBox(width: BreezeSpacing.sm),
+          if (preview.day.isCompleted)
+            Icon(
+              Symbols.verified,
+              size: 18,
+              fill: 1,
+              color: colors.streakAccent,
+            )
+          else
+            Icon(
+              Symbols.chevron_right,
+              size: 18,
+              color: colors.inkMuted,
+            ),
+        ],
       ),
     );
   }

@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:material_new_shapes/material_new_shapes.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:breeze/core/theme/breeze_motion.dart';
 import 'package:breeze/core/theme/breeze_palette.dart';
 import 'package:breeze/core/theme/breeze_theme.dart';
+import 'package:breeze/core/theme/breeze_tokens.dart';
+import 'package:breeze/core/widgets/breeze_shape_widgets.dart';
 import 'package:breeze/data/models/hub_and_search_models.dart';
 
-/// Expressive streak card with tabular counter and 7-day kinetic rhythm strip.
+/// Expressive streak card with M3E scalloped cookie badge, rolling tabular
+/// counter, and kinetic 7-day rhythm strip.
 class StreakHeroCard extends StatelessWidget {
   const StreakHeroCard({
     super.key,
@@ -24,25 +28,22 @@ class StreakHeroCard extends StatelessWidget {
     final colors = BreezeColors.of(context);
     final streak = summary.currentStreak;
 
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: colors.bubbleSurface,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.42),
-        ),
-      ),
+    return BreezeSurfaceCard(
+      borderRadius: BreezeRadii.heroCard,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: colors.streakAccent.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(16),
+              BreezeMorphBadge(
+                startShape: MaterialShapes.circle,
+                endShape: MaterialShapes.cookie9Sided,
+                morphed: streak > 0,
+                size: 48,
+                color: colors.streakAccent.withValues(alpha: 0.16),
+                borderSide: BorderSide(
+                  color: colors.streakAccent.withValues(alpha: 0.4),
+                  width: 1.2,
                 ),
                 child: Icon(
                   Symbols.local_fire_department,
@@ -51,7 +52,7 @@ class StreakHeroCard extends StatelessWidget {
                   size: 24,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: BreezeSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -59,10 +60,10 @@ class StreakHeroCard extends StatelessWidget {
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
-                      child: Text(
-                        streak == 1 ? '1 day streak' : '$streak day streak',
-                        maxLines: 1,
-                        softWrap: false,
+                      child: BreezeRollingNumber(
+                        value: streak,
+                        formatter: (v) =>
+                            v == 1 ? '1 day streak' : '$v day streak',
                         style: Theme.of(context)
                             .textTheme
                             .titleLarge
@@ -83,6 +84,7 @@ class StreakHeroCard extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(width: BreezeSpacing.sm),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -90,7 +92,7 @@ class StreakHeroCard extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: scheme.surfaceContainerHigh,
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BreezeRadii.fullPill,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -112,7 +114,7 @@ class StreakHeroCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: BreezeSpacing.lg),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: List.generate(summary.weekDays.length, (i) {
@@ -128,8 +130,8 @@ class StreakHeroCard extends StatelessWidget {
                 fg = colors.onStreakAccent;
                 border = null;
               } else if (item.hasEntries) {
-                bg = scheme.primary.withValues(alpha: 0.16);
-                fg = scheme.primary;
+                bg = scheme.primaryContainer;
+                fg = scheme.onPrimaryContainer;
                 border = item.isToday
                     ? Border.all(color: scheme.primary, width: 1.6)
                     : null;
@@ -149,11 +151,14 @@ class StreakHeroCard extends StatelessWidget {
                   child: BreezePressable(
                     onTap: () => onDayTap(item.date),
                     child: AnimatedContainer(
-                      duration: BreezeMotion.microDuration,
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      duration: BreezeMotion.stateDuration,
+                      curve: BreezeMotion.enterCurve,
+                      padding: const EdgeInsets.symmetric(vertical: 9),
                       decoration: BoxDecoration(
                         color: bg,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: item.isCompleted
+                            ? BreezeRadii.fullPill
+                            : BreezeRadii.innerTile,
                         border: border,
                       ),
                       child: Column(

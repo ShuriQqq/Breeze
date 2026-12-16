@@ -2,11 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:breeze/core/theme/breeze_motion.dart';
 import 'package:breeze/core/theme/breeze_palette.dart';
+import 'package:breeze/core/theme/breeze_tokens.dart';
 import 'package:breeze/core/utils/date_key.dart';
+import 'package:breeze/core/widgets/breeze_shape_widgets.dart';
+import 'package:breeze/core/widgets/pip_mascot.dart';
 import 'package:breeze/data/media/media_storage_service.dart';
 import 'package:breeze/data/models/journal_models.dart';
 
-/// 3-state expressive Today CTA Card (`Start` / `Continue` / `Completed`).
+/// 3-state expressive Today postcard CTA (`Start` / `Continue` / `Completed`)
+/// with Pip perched inside reacting to today's mood and status.
 class TodayCtaCard extends StatelessWidget {
   const TodayCtaCard({
     super.key,
@@ -15,6 +19,7 @@ class TodayCtaCard extends StatelessWidget {
     required this.entries,
     required this.mediaStorage,
     required this.onTap,
+    this.reduceMotion = false,
   });
 
   final DateTime today;
@@ -22,11 +27,13 @@ class TodayCtaCard extends StatelessWidget {
   final List<JournalEntry> entries;
   final MediaStorageService? mediaStorage;
   final VoidCallback onTap;
+  final bool reduceMotion;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final colors = BreezeColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isCompleted = day?.isCompleted ?? false;
     final hasEntries = entries.isNotEmpty;
     final bannerPath = day?.bannerPath;
@@ -41,7 +48,7 @@ class TodayCtaCard extends StatelessWidget {
 
     if (isCompleted) {
       final count = entries.length;
-      title = 'Today completed ✨';
+      title = 'Today completed';
       subtitle = count == 0
           ? 'Marked complete · Tap to add a late note'
           : '$count ${count == 1 ? 'thought' : 'thoughts'} saved · View or add';
@@ -55,32 +62,39 @@ class TodayCtaCard extends StatelessWidget {
       title =
           'Continue · ${entries.length} ${entries.length == 1 ? 'thought' : 'thoughts'}';
       subtitle =
-          '${DateKeyUtils.formatTimeLabel(latest.createdAt)} — $preview';
+          '${DateKeyUtils.formatTimeLabel(latest.createdAt)} · $preview';
       actionLabel = 'Write';
       actionIcon = Symbols.edit;
     } else {
       title = "What's on your mind today?";
-      subtitle = 'Tap to drop your first quick thought.';
+      subtitle = 'Drop a quick thought into the breeze.';
       actionLabel = 'Start Today';
       actionIcon = Symbols.air;
     }
 
+    final pipMood = isCompleted
+        ? PipMood.happy
+        : (day?.mood != null
+            ? PipMood.fromWeatherMood(day!.mood)
+            : (hasEntries ? PipMood.breezy : PipMood.curious));
+
     final textColor = hasBanner
-        ? Colors.white
+        ? const Color(0xFFFFFEFB)
         : (isCompleted ? colors.inkPrimary : scheme.onPrimaryContainer);
     final mutedColor = hasBanner
-        ? Colors.white.withValues(alpha: 0.85)
+        ? const Color(0xFFFFFEFB).withValues(alpha: 0.88)
         : (isCompleted
             ? colors.inkMuted
-            : scheme.onPrimaryContainer.withValues(alpha: 0.78));
+            : scheme.onPrimaryContainer.withValues(alpha: 0.82));
 
     return BreezePressable(
+      reduceMotion: reduceMotion,
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BreezeRadii.heroCard,
           color: isCompleted && !hasBanner
-              ? colors.streakAccent.withValues(alpha: 0.14)
+              ? colors.streakAccent.withValues(alpha: isDark ? 0.18 : 0.13)
               : null,
           gradient: hasBanner || isCompleted
               ? null
@@ -92,15 +106,15 @@ class TodayCtaCard extends StatelessWidget {
                     Color.lerp(
                       scheme.primaryContainer,
                       scheme.tertiaryContainer,
-                      0.45,
+                      0.55,
                     )!,
                   ],
                 ),
-          border: isCompleted && !hasBanner
-              ? Border.all(
-                  color: colors.streakAccent.withValues(alpha: 0.45),
-                )
-              : null,
+          border: Border.all(
+            color: isCompleted && !hasBanner
+                ? colors.streakAccent.withValues(alpha: 0.45)
+                : scheme.outlineVariant.withValues(alpha: isDark ? 0.4 : 0.45),
+          ),
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(
@@ -112,6 +126,19 @@ class TodayCtaCard extends StatelessWidget {
                   fit: BoxFit.cover,
                   errorBuilder: (_, _, _) => const SizedBox.shrink(),
                 ),
+              )
+            else
+              Positioned.fill(
+                child: ExcludeSemantics(
+                  child: CustomPaint(
+                    painter: _PostcardWindArtPainter(
+                      color: (isCompleted
+                              ? colors.streakAccent
+                              : scheme.primary)
+                          .withValues(alpha: isDark ? 0.14 : 0.1),
+                    ),
+                  ),
+                ),
               ),
             if (hasBanner)
               Positioned.fill(
@@ -121,8 +148,8 @@ class TodayCtaCard extends StatelessWidget {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Colors.black.withValues(alpha: 0.28),
-                        Colors.black.withValues(alpha: 0.72),
+                        const Color(0xFF0E1518).withValues(alpha: 0.25),
+                        const Color(0xFF0E1518).withValues(alpha: 0.74),
                       ],
                     ),
                   ),
@@ -138,14 +165,14 @@ class TodayCtaCard extends StatelessWidget {
                       Flexible(
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
+                            horizontal: BreezeSpacing.md,
+                            vertical: 5,
                           ),
                           decoration: BoxDecoration(
                             color: hasBanner
-                                ? Colors.black.withValues(alpha: 0.45)
-                                : scheme.surface.withValues(alpha: 0.65),
-                            borderRadius: BorderRadius.circular(999),
+                                ? const Color(0xFF0E1518).withValues(alpha: 0.5)
+                                : scheme.surface.withValues(alpha: 0.76),
+                            borderRadius: BreezeRadii.fullPill,
                           ),
                           child: Text(
                             DateKeyUtils.formatHeaderDate(today),
@@ -156,20 +183,18 @@ class TodayCtaCard extends StatelessWidget {
                                 .labelSmall
                                 ?.copyWith(
                                   color: hasBanner
-                                      ? Colors.white
+                                      ? const Color(0xFFFFFEFB)
                                       : colors.inkPrimary,
+                                  fontWeight: FontWeight.w700,
                                 ),
                           ),
                         ),
                       ),
                       if (day?.mood != null) ...[
-                        const SizedBox(width: 8),
-                        Text(
-                          day!.mood!.emoji,
-                          style: const TextStyle(fontSize: 16),
-                        ),
+                        const SizedBox(width: BreezeSpacing.sm),
+                        BreezeMoodBadge(mood: day!.mood!, size: 30, filled: true),
                       ],
-                      const SizedBox(width: 8),
+                      const SizedBox(width: BreezeSpacing.sm),
                       const Spacer(),
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -180,7 +205,7 @@ class TodayCtaCard extends StatelessWidget {
                           color: isCompleted
                               ? colors.streakAccent
                               : scheme.primary,
-                          borderRadius: BorderRadius.circular(999),
+                          borderRadius: BreezeRadii.fullPill,
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -199,7 +224,6 @@ class TodayCtaCard extends StatelessWidget {
                                   .textTheme
                                   .labelLarge
                                   ?.copyWith(
-                                    fontSize: 13,
                                     color: isCompleted
                                         ? colors.onStreakAccent
                                         : scheme.onPrimary,
@@ -210,23 +234,45 @@ class TodayCtaCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  Text(
-                    title,
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleLarge
-                        ?.copyWith(color: textColor),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium
-                        ?.copyWith(color: mutedColor),
+                  const SizedBox(height: BreezeSpacing.lg),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .headlineSmall
+                                  ?.copyWith(color: textColor),
+                            ),
+                            const SizedBox(height: BreezeSpacing.xs),
+                            Text(
+                              subtitle,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium
+                                  ?.copyWith(color: mutedColor),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (!hasBanner) ...[
+                        const SizedBox(width: BreezeSpacing.sm),
+                        PipMascot(
+                          size: 66,
+                          mood: pipMood,
+                          interactive: false,
+                          reduceMotion: reduceMotion,
+                          decorative: true,
+                        ),
+                      ],
+                    ],
                   ),
                 ],
               ),
@@ -236,4 +282,47 @@ class TodayCtaCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _PostcardWindArtPainter extends CustomPainter {
+  _PostcardWindArtPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0
+      ..strokeCap = StrokeCap.round;
+
+    final path1 = Path()
+      ..moveTo(-10, size.height * 0.72)
+      ..cubicTo(
+        size.width * 0.28,
+        size.height * 0.42,
+        size.width * 0.62,
+        size.height * 0.92,
+        size.width + 12,
+        size.height * 0.56,
+      );
+    final path2 = Path()
+      ..moveTo(size.width * 0.15, size.height * 0.25)
+      ..cubicTo(
+        size.width * 0.48,
+        size.height * 0.05,
+        size.width * 0.74,
+        size.height * 0.44,
+        size.width + 8,
+        size.height * 0.22,
+      );
+
+    canvas.drawPath(path1, paint);
+    canvas.drawPath(path2, paint..strokeWidth = 1.4);
+  }
+
+  @override
+  bool shouldRepaint(covariant _PostcardWindArtPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
