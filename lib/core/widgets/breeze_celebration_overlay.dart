@@ -1,10 +1,14 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_new_shapes/material_new_shapes.dart';
 import 'package:breeze/core/theme/breeze_motion.dart';
 import 'package:breeze/core/theme/breeze_palette.dart';
+import 'package:breeze/core/theme/breeze_tokens.dart';
+import 'package:breeze/core/widgets/breeze_shape_widgets.dart';
+import 'package:breeze/core/widgets/pip_mascot.dart';
 
-/// Cheerful ~2s kinetic Material Expressive overlay when marking a day complete.
+/// Cheerful ~2s kinetic Material Expressive overlay when marking a day complete,
+/// featuring Pip celebrating inside a rotating M3E Sunny Burst emblem.
 class BreezeCelebrationOverlay extends StatefulWidget {
   const BreezeCelebrationOverlay({
     super.key,
@@ -27,14 +31,14 @@ class BreezeCelebrationOverlay extends StatefulWidget {
 class _BreezeCelebrationOverlayState extends State<BreezeCelebrationOverlay>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late final List<_BreezeParticle> _particles;
+  late final List<_BreezePetal> _petals;
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2000),
+      duration: const Duration(milliseconds: 2100),
     )..addStatusListener((status) {
         if (status == AnimationStatus.completed && widget.visible) {
           widget.onFinished();
@@ -42,14 +46,16 @@ class _BreezeCelebrationOverlayState extends State<BreezeCelebrationOverlay>
       });
 
     final rng = math.Random(42);
-    _particles = List.generate(24, (i) {
-      final angle = (i / 24) * math.pi * 2 + (rng.nextDouble() - 0.5) * 0.25;
-      final distance = 90.0 + rng.nextDouble() * 140.0;
-      return _BreezeParticle(
+    _petals = List.generate(28, (i) {
+      final angle = (i / 28) * math.pi * 2 + (rng.nextDouble() - 0.5) * 0.28;
+      final distance = 95.0 + rng.nextDouble() * 145.0;
+      return _BreezePetal(
         angle: angle,
         distance: distance,
         radius: 4.0 + rng.nextDouble() * 5.0,
+        spin: (rng.nextDouble() - 0.5) * 6.0,
         colorIndex: i % 3,
+        isPetal: i.isEven,
       );
     });
   }
@@ -62,11 +68,9 @@ class _BreezeCelebrationOverlayState extends State<BreezeCelebrationOverlay>
         context,
         override: widget.reduceMotion,
       );
-      if (reduce) {
-        _controller.duration = const Duration(milliseconds: 1100);
-      } else {
-        _controller.duration = const Duration(milliseconds: 2000);
-      }
+      _controller.duration = reduce
+          ? const Duration(milliseconds: 1100)
+          : const Duration(milliseconds: 2100);
       _controller.forward(from: 0.0);
     } else if (!widget.visible && oldWidget.visible) {
       _controller.stop();
@@ -90,144 +94,173 @@ class _BreezeCelebrationOverlayState extends State<BreezeCelebrationOverlay>
       override: widget.reduceMotion,
     );
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: widget.onFinished,
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, _) {
-          final t = _controller.value;
-          final fade = t < 0.15
-              ? (t / 0.15)
-              : t > 0.82
-                  ? ((1.0 - t) / 0.18).clamp(0.0, 1.0)
-                  : 1.0;
+    return Semantics(
+      liveRegion: true,
+      label: 'Day Complete',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onFinished,
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) {
+            final t = _controller.value;
+            final fade = t < 0.14
+                ? (t / 0.14)
+                : t > 0.82
+                    ? ((1.0 - t) / 0.18).clamp(0.0, 1.0)
+                    : 1.0;
 
-          final scale = reduce
-              ? 1.0
-              : t < 0.25
-                  ? Curves.easeOutBack.transform(t / 0.25) * 1.04
-                  : t < 0.4
-                      ? 1.04 - 0.04 * ((t - 0.25) / 0.15)
-                      : 1.0;
+            final scale = reduce
+                ? 1.0
+                : t < 0.26
+                    ? Curves.easeOutBack.transform(t / 0.26) * 1.04
+                    : t < 0.42
+                        ? 1.04 - 0.04 * ((t - 0.26) / 0.16)
+                        : 1.0;
 
-          return Container(
-            color: scheme.surface.withValues(alpha: 0.55 * fade),
-            alignment: Alignment.center,
-            child: Stack(
+            return Container(
+              color: scheme.surface.withValues(alpha: 0.62 * fade),
               alignment: Alignment.center,
-              children: [
-                if (!reduce)
-                  CustomPaint(
-                    size: const Size(340, 340),
-                    painter: _BreezeBurstPainter(
-                      progress: t,
-                      fade: fade,
-                      particles: _particles,
-                      palette: [
-                        scheme.primary,
-                        colors.streakAccent,
-                        colors.sunbeam,
-                      ],
-                    ),
-                  ),
-                Opacity(
-                  opacity: fade,
-                  child: Transform.scale(
-                    scale: scale.clamp(0.7, 1.15),
-                    child: Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 32),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 28,
-                        vertical: 24,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  if (!reduce)
+                    CustomPaint(
+                      size: const Size(360, 360),
+                      painter: _BreezeBurstPainter(
+                        progress: t,
+                        fade: fade,
+                        petals: _petals,
+                        palette: [
+                          scheme.primary,
+                          colors.streakAccent,
+                          colors.sunbeam,
+                        ],
                       ),
-                      decoration: BoxDecoration(
-                        color: colors.bubbleSurface,
-                        borderRadius: BorderRadius.circular(28),
-                        border: Border.all(
-                          color: colors.streakAccent.withValues(alpha: 0.45),
-                          width: 1.5,
+                    ),
+                  FadeTransition(
+                    opacity: AlwaysStoppedAnimation(fade),
+                    child: Transform.scale(
+                      scale: scale.clamp(0.75, 1.15),
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: BreezeSpacing.xxl,
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: colors.celebrationGlow,
-                            blurRadius: 36,
-                            spreadRadius: 4,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: BreezeSpacing.xl,
+                          vertical: BreezeSpacing.xl,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.bubbleSurface,
+                          borderRadius: BreezeRadii.heroCard,
+                          border: Border.all(
+                            color: colors.streakAccent.withValues(alpha: 0.5),
+                            width: 1.5,
                           ),
-                        ],
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 56,
-                            height: 56,
-                            decoration: BoxDecoration(
-                              color: colors.streakAccent.withValues(alpha: 0.14),
-                              shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: colors.celebrationGlow,
+                              blurRadius: 36,
+                              spreadRadius: 4,
                             ),
-                            child: Icon(
-                              Symbols.verified,
-                              color: colors.streakAccent,
-                              size: 32,
-                              fill: 1,
+                          ],
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                Transform.rotate(
+                                  angle: reduce ? 0 : t * math.pi * 0.45,
+                                  child: Container(
+                                    width: 84,
+                                    height: 84,
+                                    decoration: ShapeDecoration(
+                                      color: colors.sunbeam.withValues(
+                                        alpha: 0.26,
+                                      ),
+                                      shape: BreezePolygonBorder(
+                                        polygon: MaterialShapes.sunny,
+                                        side: BorderSide(
+                                          color: colors.streakAccent
+                                              .withValues(alpha: 0.45),
+                                          width: 1.4,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                PipMascot(
+                                  size: 68,
+                                  mood: PipMood.celebrate,
+                                  interactive: false,
+                                  animate: !reduce,
+                                  reduceMotion: reduce,
+                                  decorative: true,
+                                ),
+                              ],
                             ),
-                          ),
-                          const SizedBox(height: 14),
-                          Text(
-                            'Day Complete',
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            widget.entryCount == 1
-                                ? '1 thought safely tucked away'
-                                : '${widget.entryCount} thoughts safely tucked away',
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium
-                                ?.copyWith(color: colors.inkMuted),
-                          ),
-                        ],
+                            const SizedBox(height: BreezeSpacing.md),
+                            Text(
+                              'Day Complete',
+                              style: Theme.of(context).textTheme.headlineSmall,
+                            ),
+                            const SizedBox(height: BreezeSpacing.xs),
+                            Text(
+                              widget.entryCount == 1
+                                  ? '1 thought safely carried by the breeze'
+                                  : '${widget.entryCount} thoughts safely carried by the breeze',
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium
+                                  ?.copyWith(color: colors.inkMuted),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          );
-        },
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }
 }
 
-class _BreezeParticle {
-  const _BreezeParticle({
+class _BreezePetal {
+  const _BreezePetal({
     required this.angle,
     required this.distance,
     required this.radius,
+    required this.spin,
     required this.colorIndex,
+    required this.isPetal,
   });
 
   final double angle;
   final double distance;
   final double radius;
+  final double spin;
   final int colorIndex;
+  final bool isPetal;
 }
 
 class _BreezeBurstPainter extends CustomPainter {
   _BreezeBurstPainter({
     required this.progress,
     required this.fade,
-    required this.particles,
+    required this.petals,
     required this.palette,
   });
 
   final double progress;
   final double fade;
-  final List<_BreezeParticle> particles;
+  final List<_BreezePetal> petals;
   final List<Color> palette;
 
   @override
@@ -235,16 +268,25 @@ class _BreezeBurstPainter extends CustomPainter {
     final center = Offset(size.width / 2, size.height / 2);
     final travel = Curves.easeOutCubic.transform(progress.clamp(0.0, 1.0));
 
-    for (final p in particles) {
-      final dx = math.cos(p.angle) * p.distance * travel;
-      final dy = math.sin(p.angle) * p.distance * travel - (14 * travel);
+    for (final p in petals) {
+      final swirl = math.sin(progress * math.pi * 2) * 10.0;
+      final dx = math.cos(p.angle) * p.distance * travel + swirl;
+      final dy = math.sin(p.angle) * p.distance * travel - (18 * travel);
       final paint = Paint()
-        ..color = palette[p.colorIndex].withValues(alpha: 0.85 * fade);
-      canvas.drawCircle(
-        center + Offset(dx, dy),
-        p.radius * (1.0 - 0.35 * progress),
-        paint,
-      );
+        ..color = palette[p.colorIndex].withValues(alpha: 0.88 * fade);
+      final r = p.radius * (1.0 - 0.3 * progress);
+      canvas.save();
+      canvas.translate(center.dx + dx, center.dy + dy);
+      canvas.rotate(p.spin * progress);
+      if (p.isPetal) {
+        canvas.drawOval(
+          Rect.fromCenter(center: Offset.zero, width: r * 2.4, height: r * 1.25),
+          paint,
+        );
+      } else {
+        canvas.drawCircle(Offset.zero, r, paint);
+      }
+      canvas.restore();
     }
   }
 

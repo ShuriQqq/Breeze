@@ -1,64 +1,55 @@
 import 'package:flutter/material.dart';
-import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_new_shapes/material_new_shapes.dart';
 import 'package:breeze/core/theme/breeze_palette.dart';
+import 'package:breeze/core/widgets/breeze_shape_widgets.dart';
+import 'package:breeze/core/widgets/pip_mascot.dart';
 
-/// Expressive Breeze brand badge matching the app launcher icon.
+/// Expressive Breeze brand badge featuring Pip inside an M3E clover emblem.
 class BreezeLogoMark extends StatelessWidget {
   const BreezeLogoMark({
     super.key,
     this.size = 34,
+    this.mood = PipMood.idle,
+    this.animate = false,
   });
 
   final double size;
+  final PipMood mood;
+  final bool animate;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final colors = BreezeColors.of(context);
-    final softAccent = Color.lerp(scheme.primary, scheme.primaryContainer, 0.25)!;
+    final softAccent = Color.lerp(scheme.primary, scheme.primaryContainer, 0.38)!;
 
     return Semantics(
       label: 'Breeze logo',
       child: Container(
         width: size,
         height: size,
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [softAccent, scheme.primary],
           ),
-          borderRadius: BorderRadius.circular(size * 0.34),
-          boxShadow: [
-            BoxShadow(
-              color: scheme.primary.withValues(alpha: 0.22),
-              blurRadius: 8,
-              offset: const Offset(0, 3),
+          shape: BreezePolygonBorder(
+            polygon: MaterialShapes.clover4Leaf,
+            side: BorderSide(
+              color: colors.sunbeam.withValues(alpha: 0.45),
+              width: 1.0,
             ),
-          ],
+          ),
         ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Icon(
-              Symbols.air,
-              size: size * 0.62,
-              color: scheme.onPrimary,
-              weight: 600,
-            ),
-            Positioned(
-              top: size * 0.2,
-              right: size * 0.19,
-              child: Container(
-                width: size * 0.16,
-                height: size * 0.16,
-                decoration: BoxDecoration(
-                  color: colors.sunbeam,
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-          ],
+        child: Center(
+          child: PipMascot(
+            size: size * 0.84,
+            mood: mood,
+            interactive: false,
+            animate: animate,
+            decorative: true,
+          ),
         ),
       ),
     );
