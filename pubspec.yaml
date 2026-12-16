@@ -47,6 +47,8 @@ dependencies:
   share_plus: ^13.3.1
   home_widget: ^0.9.4
   quick_actions: ^1.1.0
+  material_new_shapes: ^1.0.0
+  flutter_animate: ^4.5.2
 
 dev_dependencies:
   flutter_test:
@@ -65,6 +67,15 @@ dev_dependencies:
 # The following section is specific to Flutter packages.
 flutter:
   uses-material-design: true
+  fonts:
+    - family: BricolageGrotesque
+      fonts:
+        - asset: assets/fonts/BricolageGrotesque-Variable.ttf
+    - family: HankenGrotesk
+      fonts:
+        - asset: assets/fonts/HankenGrotesk-Variable.ttf
+        - asset: assets/fonts/HankenGrotesk-Italic-Variable.ttf
+          style: italic
 
 hooks:
   user_defines:
