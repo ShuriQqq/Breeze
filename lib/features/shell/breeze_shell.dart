@@ -338,57 +338,58 @@ class _ExpressiveDesktopRail extends StatelessWidget {
             ),
           ),
         ),
-        child: Column(
-          children: [
-            PipMascot(
-              size: 56,
-              mood: switch (selectedIndex) {
-                0 => PipMood.breezy,
-                1 => PipMood.calm,
-                _ => PipMood.happy,
-              },
-              reduceMotion: reduceMotion,
-            ),
-            const SizedBox(height: BreezeSpacing.xs),
-            Text(
-              'Breeze',
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: scheme.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-            const SizedBox(height: BreezeSpacing.lg),
-            _WriteActionFab(
-              onTap: onWriteTap,
-              reduceMotion: reduceMotion,
-              compact: false,
-            ),
-            const SizedBox(height: BreezeSpacing.xl),
-            _RailItem(
-              icon: Symbols.home,
-              label: 'Today',
-              selected: selectedIndex == 0,
-              reduceMotion: reduceMotion,
-              onTap: () => onSelect(0),
-            ),
-            const SizedBox(height: BreezeSpacing.sm),
-            _RailItem(
-              icon: Symbols.calendar_month,
-              label: 'Calendar',
-              selected: selectedIndex == 1,
-              reduceMotion: reduceMotion,
-              onTap: () => onSelect(1),
-            ),
-            const SizedBox(height: BreezeSpacing.sm),
-            _RailItem(
-              icon: Symbols.bar_chart,
-              label: 'Stats',
-              selected: selectedIndex == 2,
-              reduceMotion: reduceMotion,
-              onTap: () => onSelect(2),
-            ),
-            const Spacer(),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            children: [
+              PipMascot(
+                size: 56,
+                mood: switch (selectedIndex) {
+                  0 => PipMood.breezy,
+                  1 => PipMood.calm,
+                  _ => PipMood.happy,
+                },
+                reduceMotion: reduceMotion,
+              ),
+              const SizedBox(height: BreezeSpacing.xs),
+              Text(
+                'Breeze',
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+              const SizedBox(height: BreezeSpacing.lg),
+              _WriteActionFab(
+                onTap: onWriteTap,
+                reduceMotion: reduceMotion,
+                compact: false,
+              ),
+              const SizedBox(height: BreezeSpacing.xl),
+              _RailItem(
+                icon: Symbols.home,
+                label: 'Today',
+                selected: selectedIndex == 0,
+                reduceMotion: reduceMotion,
+                onTap: () => onSelect(0),
+              ),
+              const SizedBox(height: BreezeSpacing.sm),
+              _RailItem(
+                icon: Symbols.calendar_month,
+                label: 'Calendar',
+                selected: selectedIndex == 1,
+                reduceMotion: reduceMotion,
+                onTap: () => onSelect(1),
+              ),
+              const SizedBox(height: BreezeSpacing.sm),
+              _RailItem(
+                icon: Symbols.bar_chart,
+                label: 'Stats',
+                selected: selectedIndex == 2,
+                reduceMotion: reduceMotion,
+                onTap: () => onSelect(2),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -417,10 +418,11 @@ class _RailItem extends StatelessWidget {
 
     return Tooltip(
       message: label,
+      excludeFromSemantics: true,
       child: BreezePressable(
         reduceMotion: reduceMotion,
         isButton: true,
-        semanticLabel: label,
+        selected: selected,
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
@@ -585,11 +587,14 @@ class _NavPillItem extends StatelessWidget {
       flex: selected ? 22 : 11,
       child: Tooltip(
         message: label,
+        excludeFromSemantics: true,
         child: BreezePressable(
           reduceMotion: reduceMotion,
           pressedScale: 0.94,
           isButton: true,
-          semanticLabel: label,
+          selected: selected,
+          semanticLabel: selected ? null : label,
+          focusBorderRadius: BreezeRadii.fullPill,
           onTap: onTap,
           child: AnimatedContainer(
             duration:

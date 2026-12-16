@@ -214,26 +214,31 @@ class BreezeMoodBadge extends StatelessWidget {
     final accent = mood.color(colors);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Container(
-      width: size,
-      height: size,
-      decoration: ShapeDecoration(
-        color: filled
-            ? accent.withValues(alpha: isDark ? 0.28 : 0.2)
-            : accent.withValues(alpha: isDark ? 0.18 : 0.13),
-        shape: BreezePolygonBorder(
-          polygon: shapeForWeatherMood(mood),
-          side: BorderSide(
-            color: accent.withValues(alpha: filled ? 0.65 : 0.35),
-            width: 1.2,
+    return Semantics(
+      label: '${mood.label} mood',
+      child: Container(
+        width: size,
+        height: size,
+        decoration: ShapeDecoration(
+          color: filled
+              ? accent.withValues(alpha: isDark ? 0.28 : 0.2)
+              : accent.withValues(alpha: isDark ? 0.18 : 0.13),
+          shape: BreezePolygonBorder(
+            polygon: shapeForWeatherMood(mood),
+            side: BorderSide(
+              color: accent.withValues(alpha: filled ? 0.65 : 0.35),
+              width: 1.2,
+            ),
           ),
         ),
-      ),
-      child: Center(
-        child: Text(
-          mood.emoji,
-          textScaler: TextScaler.noScaling,
-          style: TextStyle(fontSize: size * 0.48, height: 1.0),
+        child: Center(
+          child: ExcludeSemantics(
+            child: Text(
+              mood.emoji,
+              textScaler: TextScaler.noScaling,
+              style: TextStyle(fontSize: size * 0.48, height: 1.0),
+            ),
+          ),
         ),
       ),
     );
@@ -300,14 +305,18 @@ class _BreezeSurfaceCardState extends State<BreezeSurfaceCard> {
 
     if (!_interactive) return card;
 
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: BreezePressable(
-        onTap: widget.onTap,
-        onLongPress: widget.onLongPress,
-        child: card,
+    return MergeSemantics(
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: BreezePressable(
+          isButton: true,
+          focusBorderRadius: widget.borderRadius,
+          onTap: widget.onTap,
+          onLongPress: widget.onLongPress,
+          child: card,
+        ),
       ),
     );
   }

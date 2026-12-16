@@ -201,7 +201,8 @@ class _BreezeSpringEntranceState extends State<BreezeSpringEntrance>
   }
 }
 
-/// Gives tappable chips, cards, and buttons springy M3E press + desktop hover lift.
+/// Gives tappable chips, cards, and buttons springy M3E press, desktop hover
+/// lift, and full keyboard focus + Enter/Space activation.
 class BreezePressable extends StatefulWidget {
   const BreezePressable({
     super.key,
@@ -214,6 +215,8 @@ class BreezePressable extends StatefulWidget {
     this.cursor,
     this.semanticLabel,
     this.isButton = false,
+    this.selected,
+    this.focusBorderRadius,
   });
 
   final Widget child;
@@ -225,6 +228,8 @@ class BreezePressable extends StatefulWidget {
   final MouseCursor? cursor;
   final String? semanticLabel;
   final bool isButton;
+  final bool? selected;
+  final BorderRadius? focusBorderRadius;
 
   @override
   State<BreezePressable> createState() => _BreezePressableState();
@@ -235,6 +240,7 @@ class _BreezePressableState extends State<BreezePressable>
   late final AnimationController _controller;
   bool _hovered = false;
   bool _pressed = false;
+  bool _focused = false;
 
   bool get _interactive => widget.onTap != null || widget.onLongPress != null;
 
@@ -254,7 +260,7 @@ class _BreezePressableState extends State<BreezePressable>
     if (!_interactive) return;
     final target = _pressed
         ? widget.pressedScale
-        : (_hovered ? widget.hoverScale : 1.0);
+        : ((_hovered || _focused) ? widget.hoverScale : 1.0);
     if (BreezeMotion.shouldReduceMotion(
       context,
       override: widget.reduceMotion,
@@ -274,61 +280,80 @@ class _BreezePressableState extends State<BreezePressable>
 
   @override
   Widget build(BuildContext context) {
-    Widget content = MouseRegion(
-      cursor: widget.cursor ??
-          (_interactive ? SystemMouseCursors.click : MouseCursor.defer),
-      onEnter: _interactive
-          ? (_) {
-              _hovered = true;
-              _syncTarget();
-            }
-          : null,
-      onExit: _interactive
-          ? (_) {
-              _hovered = false;
-              _pressed = false;
-              _syncTarget();
-            }
-          : null,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: _interactive
-            ? (_) {
-                _pressed = true;
-                _syncTarget();
-              }
-            : null,
-        onTapUp: _interactive
-            ? (_) {
-                _pressed = false;
-                _syncTarget();
-              }
-            : null,
-        onTapCancel: _interactive
-            ? () {
-                _pressed = false;
-                _syncTarget();
-              }
-            : null,
-        onTap: widget.onTap,
-        onLongPress: widget.onLongPress,
-        child: AnimatedBuilder(
-          animation: _controller,
-          builder: (context, child) {
-            return Transform.scale(
-              scale: _controller.value.clamp(0.85, 1.08),
-              child: child,
-            );
-          },
-          child: widget.child,
-        ),
-      ),
+    final scheme = Theme.of(context).colorScheme;
+
+    Widget content = AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        return Transform.scale(
+          scale: _controller.value.clamp(0.85, 1.08),
+          child: child,
+        );
+      },
+      child: _focused
+          ? DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                borderRadius:
+                    widget.focusBorderRadius ?? BorderRadius.circular(18),
+                border: Border.all(color: scheme.primary, width: 2.0),
+              ),
+              child: widget.child,
+            )
+          : widget.child,
     );
 
-    if (widget.semanticLabel != null || widget.isButton) {
+    if (_interactive) {
+      content = FocusableActionDetector(
+        enabled: true,
+        mouseCursor: widget.cursor ?? SystemMouseCursors.click,
+        onShowHoverHighlight: (v) {
+          _hovered = v;
+          _syncTarget();
+        },
+        onShowFocusHighlight: (v) {
+          if (_focused != v) {
+            setState(() => _focused = v);
+            _syncTarget();
+          }
+        },
+        actions: <Type, Action<Intent>>{
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              widget.onTap?.call();
+              return null;
+            },
+          ),
+        },
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (_) {
+            _pressed = true;
+            _syncTarget();
+          },
+          onTapUp: (_) {
+            _pressed = false;
+            _syncTarget();
+          },
+          onTapCancel: () {
+            _pressed = false;
+            _syncTarget();
+          },
+          onTap: widget.onTap,
+          onLongPress: widget.onLongPress,
+          child: content,
+        ),
+      );
+    }
+
+    if (widget.semanticLabel != null ||
+        widget.isButton ||
+        widget.selected != null) {
       content = Semantics(
         label: widget.semanticLabel,
-        button: widget.isButton || widget.onTap != null,
+        button: widget.isButton || _interactive,
+        enabled: _interactive,
+        selected: widget.selected,
         child: content,
       );
     }

@@ -87,10 +87,13 @@ class TodayCtaCard extends StatelessWidget {
             ? colors.inkMuted
             : scheme.onPrimaryContainer.withValues(alpha: 0.82));
 
-    return BreezePressable(
-      reduceMotion: reduceMotion,
-      onTap: onTap,
-      child: Container(
+    return MergeSemantics(
+      child: BreezePressable(
+        reduceMotion: reduceMotion,
+        isButton: true,
+        focusBorderRadius: BreezeRadii.heroCard,
+        onTap: onTap,
+        child: Container(
         decoration: BoxDecoration(
           borderRadius: BreezeRadii.heroCard,
           color: isCompleted && !hasBanner
@@ -148,8 +151,8 @@ class TodayCtaCard extends StatelessWidget {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        const Color(0xFF0E1518).withValues(alpha: 0.25),
-                        const Color(0xFF0E1518).withValues(alpha: 0.74),
+                        const Color(0xFF0E1518).withValues(alpha: 0.44),
+                        const Color(0xFF0E1518).withValues(alpha: 0.84),
                       ],
                     ),
                   ),
@@ -170,8 +173,8 @@ class TodayCtaCard extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: hasBanner
-                                ? const Color(0xFF0E1518).withValues(alpha: 0.5)
-                                : scheme.surface.withValues(alpha: 0.76),
+                                ? const Color(0xFF0E1518).withValues(alpha: 0.68)
+                                : scheme.surface.withValues(alpha: 0.8),
                             borderRadius: BreezeRadii.fullPill,
                           ),
                           child: Text(
@@ -279,6 +282,7 @@ class TodayCtaCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

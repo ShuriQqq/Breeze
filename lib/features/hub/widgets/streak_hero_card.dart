@@ -21,6 +21,15 @@ class StreakHeroCard extends StatelessWidget {
   final void Function(DateTime date) onDayTap;
 
   static const _weekdayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  static const _weekdayFullNames = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -145,47 +154,60 @@ class StreakHeroCard extends StatelessWidget {
                 border = null;
               }
 
+              final statusLabel = item.isCompleted
+                  ? 'completed'
+                  : (item.hasEntries
+                      ? 'has entries'
+                      : (item.isToday ? 'today, not started' : 'no entries'));
               return Expanded(
                 child: Padding(
                   padding: EdgeInsets.only(right: i == 6 ? 0 : 6),
                   child: BreezePressable(
+                    isButton: true,
+                    semanticLabel: '${_weekdayFullNames[i]}, $statusLabel',
                     onTap: () => onDayTap(item.date),
-                    child: AnimatedContainer(
-                      duration: BreezeMotion.stateDuration,
-                      curve: BreezeMotion.enterCurve,
-                      padding: const EdgeInsets.symmetric(vertical: 9),
-                      decoration: BoxDecoration(
-                        color: bg,
-                        borderRadius: item.isCompleted
-                            ? BreezeRadii.fullPill
-                            : BreezeRadii.innerTile,
-                        border: border,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            label,
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelSmall
-                                ?.copyWith(
-                                  color: fg,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                          ),
-                          const SizedBox(height: 4),
-                          Icon(
-                            item.isCompleted
-                                ? Symbols.check
-                                : (item.hasEntries
-                                    ? Symbols.circle
-                                    : Symbols.remove),
-                            size: item.isCompleted ? 14 : 10,
-                            fill: item.hasEntries ? 1 : 0,
-                            color: fg,
-                          ),
-                        ],
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: AnimatedContainer(
+                        duration: BreezeMotion.stateDuration,
+                        curve: BreezeMotion.enterCurve,
+                        padding: const EdgeInsets.symmetric(vertical: 9),
+                        decoration: BoxDecoration(
+                          color: bg,
+                          borderRadius: item.isCompleted
+                              ? BreezeRadii.fullPill
+                              : BreezeRadii.innerTile,
+                          border: border,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ExcludeSemantics(
+                              child: Text(
+                                label,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelSmall
+                                    ?.copyWith(
+                                      color: fg,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Icon(
+                              item.isCompleted
+                                  ? Symbols.check
+                                  : (item.hasEntries
+                                      ? Symbols.circle
+                                      : Symbols.remove),
+                              size: item.isCompleted ? 14 : 10,
+                              fill: item.hasEntries ? 1 : 0,
+                              color: fg,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

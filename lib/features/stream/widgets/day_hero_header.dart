@@ -359,7 +359,7 @@ class _HeroMoodPill extends StatelessWidget {
           morphed: mood != null,
           size: 40,
           color: hasBanner
-              ? const Color(0xFF0E1518).withValues(alpha: 0.52)
+              ? const Color(0xFF0E1518).withValues(alpha: 0.72)
               : (mood != null
                   ? accent.withValues(alpha: 0.2)
                   : scheme.surface.withValues(alpha: 0.8)),

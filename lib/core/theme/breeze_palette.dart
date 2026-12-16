@@ -339,7 +339,7 @@ class BreezeColors extends ThemeExtension<BreezeColors> {
 
     switch (palette) {
       case BreezePaletteId.morningBreeze:
-        streak = isDark ? const Color(0xFFFF9B82) : const Color(0xFFD9583B);
+        streak = isDark ? const Color(0xFFFF9B82) : const Color(0xFFC44327);
         sunbeam = isDark ? const Color(0xFFF6CB65) : const Color(0xFFE9B53B);
         bubble = isDark ? const Color(0xFF172226) : const Color(0xFFFFFEFB);
         inkPrimary = resolved.onSurface;
@@ -350,7 +350,7 @@ class BreezeColors extends ThemeExtension<BreezeColors> {
             ? const Color(0xFF5CE0D2).withValues(alpha: 0.14)
             : const Color(0xFF0B7E7E).withValues(alpha: 0.11);
       case BreezePaletteId.meadow:
-        streak = isDark ? const Color(0xFFF4B16B) : const Color(0xFFC96E1E);
+        streak = isDark ? const Color(0xFFF4B16B) : const Color(0xFFA9530E);
         sunbeam = isDark ? const Color(0xFFB7E4C7) : const Color(0xFF9AD5B1);
         bubble = isDark ? const Color(0xFF16221C) : const Color(0xFFFEFFFD);
         inkPrimary = resolved.onSurface;
@@ -361,7 +361,7 @@ class BreezeColors extends ThemeExtension<BreezeColors> {
             ? const Color(0xFF72D9A8).withValues(alpha: 0.14)
             : const Color(0xFF247350).withValues(alpha: 0.11);
       case BreezePaletteId.peachSky:
-        streak = isDark ? const Color(0xFFF78E80) : const Color(0xFFD45244);
+        streak = isDark ? const Color(0xFFF78E80) : const Color(0xFFBC3B2F);
         sunbeam = isDark ? const Color(0xFFFFDFB0) : const Color(0xFFFFD89B);
         bubble = isDark ? const Color(0xFF1A2030) : const Color(0xFFFFFEFD);
         inkPrimary = resolved.onSurface;
@@ -372,7 +372,7 @@ class BreezeColors extends ThemeExtension<BreezeColors> {
             ? const Color(0xFF8CC0F4).withValues(alpha: 0.14)
             : const Color(0xFF2D639B).withValues(alpha: 0.11);
       case BreezePaletteId.sakuraWind:
-        streak = isDark ? const Color(0xFFF4A278) : const Color(0xFFC96030);
+        streak = isDark ? const Color(0xFFF4A278) : const Color(0xFFAC481A);
         sunbeam = isDark ? const Color(0xFFF7D1DE) : const Color(0xFFF6C2D4);
         bubble = isDark ? const Color(0xFF221A21) : const Color(0xFFFFFEFE);
         inkPrimary = resolved.onSurface;
@@ -412,11 +412,11 @@ class BreezeColors extends ThemeExtension<BreezeColors> {
       pipWing: isDark ? const Color(0xFF8C9DA4) : const Color(0xFF7D8E95),
       pipInk: isDark ? const Color(0xFF1B2428) : const Color(0xFF243238),
       pipBlush: isDark ? const Color(0xFFFF9C88) : const Color(0xFFF58A74),
-      moodSunny: isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706),
-      moodBreezy: isDark ? const Color(0xFF34D399) : const Color(0xFF0D9488),
-      moodCalm: isDark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB),
-      moodCloudy: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
-      moodRainy: isDark ? const Color(0xFF818CF8) : const Color(0xFF4F46E5),
+      moodSunny: isDark ? const Color(0xFFFBBF24) : const Color(0xFF9E5400),
+      moodBreezy: isDark ? const Color(0xFF34D399) : const Color(0xFF0A746E),
+      moodCalm: isDark ? const Color(0xFF60A5FA) : const Color(0xFF1D54C8),
+      moodCloudy: isDark ? const Color(0xFFA1B0C4) : const Color(0xFF3F4F63),
+      moodRainy: isDark ? const Color(0xFF9DA7FF) : const Color(0xFF4338CA),
     );
   }
 
