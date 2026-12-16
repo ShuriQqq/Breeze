@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:breeze/core/theme/breeze_motion.dart';
 import 'package:breeze/core/theme/breeze_palette.dart';
+import 'package:breeze/core/theme/breeze_tokens.dart';
 import 'package:breeze/core/utils/date_key.dart';
 import 'package:breeze/data/media/media_storage_service.dart';
 import 'package:breeze/data/models/journal_models.dart';
@@ -45,6 +46,8 @@ class EntryFlowItem extends StatelessWidget {
       washColor = colors.bubbleSelected;
     } else if (isHighlighted) {
       washColor = colors.bubbleHighlight;
+    } else if (entry.isStarred) {
+      washColor = colors.streakAccent.withValues(alpha: 0.07);
     } else {
       washColor = null;
     }
@@ -55,92 +58,88 @@ class EntryFlowItem extends StatelessWidget {
       onLongPress: onLongPress,
       child: AnimatedContainer(
         duration: BreezeMotion.microDuration,
-        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        margin: const EdgeInsets.symmetric(
+          horizontal: BreezeSpacing.md,
+          vertical: BreezeSpacing.xxs,
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: BreezeSpacing.md,
+          vertical: BreezeSpacing.md,
+        ),
         decoration: BoxDecoration(
           color: washColor,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BreezeRadii.medium,
           border: isSelected
-              ? Border.all(color: scheme.primary, width: 1.4)
-              : null,
+              ? Border.all(color: scheme.primary, width: 1.5)
+              : (entry.isStarred
+                  ? Border.all(
+                      color: colors.streakAccent.withValues(alpha: 0.35),
+                    )
+                  : null),
         ),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (isSelectionMode)
-                Padding(
-                  padding: const EdgeInsets.only(top: 2, right: 12),
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: Icon(
-                      isSelected
-                          ? Symbols.check_circle
-                          : Symbols.radio_button_unchecked,
-                      size: 22,
-                      color: isSelected ? scheme.primary : colors.inkMuted,
-                      fill: isSelected ? 1 : 0,
-                    ),
-                  ),
-                )
-              else if (entry.isStarred)
-                Container(
-                  width: 3,
-                  margin: const EdgeInsets.only(right: 10, top: 2, bottom: 2),
-                  decoration: BoxDecoration(
-                    color: colors.streakAccent,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (showTimestamp || entry.isStarred)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
-                        child: Row(
-                          children: [
-                            if (showTimestamp)
-                              Text(
-                                DateKeyUtils.formatTimeLabel(entry.createdAt),
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelSmall
-                                    ?.copyWith(color: colors.inkMuted),
-                              ),
-                            if (showTimestamp && entry.isStarred)
-                              const SizedBox(width: 6),
-                            if (entry.isStarred)
-                              Icon(
-                                Symbols.star,
-                                size: 15,
-                                color: colors.streakAccent,
-                                fill: 1,
-                              ),
-                          ],
-                        ),
-                      ),
-                    if (entry.body.trim().isNotEmpty)
-                      EntryMarkdownBody(
-                        body: entry.body,
-                        onToggleCheckbox:
-                            isSelectionMode ? null : onToggleCheckbox,
-                        onTagTap: isSelectionMode ? null : onTagTap,
-                      ),
-                    if (entry.media.isNotEmpty) ...[
-                      if (entry.body.trim().isNotEmpty)
-                        const SizedBox(height: 10),
-                      EntryMediaStrip(
-                        media: entry.media,
-                        mediaStorage: mediaStorage,
-                      ),
-                    ],
-                  ],
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (isSelectionMode)
+              Padding(
+                padding: const EdgeInsets.only(top: 2, right: BreezeSpacing.md),
+                child: Icon(
+                  isSelected
+                      ? Symbols.check_circle
+                      : Symbols.radio_button_unchecked,
+                  size: 22,
+                  color: isSelected ? scheme.primary : colors.inkMuted,
+                  fill: isSelected ? 1 : 0,
                 ),
               ),
-            ],
-          ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (showTimestamp || entry.isStarred)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: BreezeSpacing.xs),
+                      child: Row(
+                        children: [
+                          if (entry.isStarred) ...[
+                            Icon(
+                              Symbols.star,
+                              size: 15,
+                              color: colors.streakAccent,
+                              fill: 1,
+                            ),
+                            if (showTimestamp) const SizedBox(width: 6),
+                          ],
+                          if (showTimestamp)
+                            Text(
+                              DateKeyUtils.formatTimeLabel(entry.createdAt),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelSmall
+                                  ?.copyWith(color: colors.inkMuted),
+                            ),
+                        ],
+                      ),
+                    ),
+                  if (entry.body.trim().isNotEmpty)
+                    EntryMarkdownBody(
+                      body: entry.body,
+                      onToggleCheckbox:
+                          isSelectionMode ? null : onToggleCheckbox,
+                      onTagTap: isSelectionMode ? null : onTagTap,
+                    ),
+                  if (entry.media.isNotEmpty) ...[
+                    if (entry.body.trim().isNotEmpty)
+                      const SizedBox(height: BreezeSpacing.md),
+                    EntryMediaStrip(
+                      media: entry.media,
+                      mediaStorage: mediaStorage,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

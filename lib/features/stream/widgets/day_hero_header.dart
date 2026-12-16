@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_new_shapes/material_new_shapes.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:breeze/core/theme/breeze_motion.dart';
 import 'package:breeze/core/theme/breeze_palette.dart';
+import 'package:breeze/core/theme/breeze_tokens.dart';
 import 'package:breeze/core/utils/date_key.dart';
 import 'package:breeze/core/widgets/appearance_sheet.dart';
 import 'package:breeze/core/widgets/breeze_logo_mark.dart';
+import 'package:breeze/core/widgets/breeze_shape_widgets.dart';
+import 'package:breeze/core/widgets/pip_mascot.dart';
 import 'package:breeze/data/media/media_storage_service.dart';
 import 'package:breeze/data/models/journal_models.dart';
+import 'package:breeze/data/providers/app_providers.dart';
 import 'package:breeze/features/search/search_screen.dart';
 
-/// Unified top utility bar + Banner/Date Hero for [StreamScreen].
+/// Unified top utility bar + expressive Banner/Date Hero for [StreamScreen].
 class DayHeroHeader extends ConsumerWidget {
   const DayHeroHeader({
     super.key,
@@ -39,6 +44,8 @@ class DayHeroHeader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final colors = BreezeColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final themeSettings = ref.watch(themeSettingsProvider);
     final bannerPath = day?.bannerPath;
     final bannerFile =
         bannerPath == null ? null : mediaStorage?.resolveFile(bannerPath);
@@ -53,13 +60,18 @@ class DayHeroHeader extends ConsumerWidget {
         : '${DateKeyUtils.formatHeaderSubtitle(activeDate)} · $momentLabel · $entryLabel';
 
     final heroHeight = hasBanner
-        ? (MediaQuery.sizeOf(context).width >= 600 ? 208.0 : 184.0)
-        : 124.0;
+        ? (MediaQuery.sizeOf(context).width >= 600 ? 216.0 : 188.0)
+        : 136.0;
 
-    final titleColor = hasBanner ? Colors.white : scheme.onPrimaryContainer;
+    final titleColor =
+        hasBanner ? const Color(0xFFFFFEFB) : scheme.onPrimaryContainer;
     final subtitleColor = hasBanner
-        ? Colors.white.withValues(alpha: 0.86)
-        : scheme.onPrimaryContainer.withValues(alpha: 0.78);
+        ? const Color(0xFFFFFEFB).withValues(alpha: 0.88)
+        : scheme.onPrimaryContainer.withValues(alpha: 0.8);
+
+    final pipMood = isCompleted
+        ? PipMood.happy
+        : (mood != null ? PipMood.fromWeatherMood(mood) : PipMood.breezy);
 
     final canPop = Navigator.of(context).canPop();
 
@@ -67,7 +79,7 @@ class DayHeroHeader extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 8, 2),
+          padding: const EdgeInsets.fromLTRB(12, 8, 8, 4),
           child: Row(
             children: [
               if (canPop)
@@ -79,14 +91,17 @@ class DayHeroHeader extends ConsumerWidget {
                 )
               else
                 Flexible(
-                  child: Text(
-                    'Breeze',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: colors.inkMuted,
-                          letterSpacing: 0.3,
-                        ),
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 4),
+                    child: Text(
+                      'Breeze',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            color: colors.inkMuted,
+                            letterSpacing: 0.3,
+                          ),
+                    ),
                   ),
                 ),
               const Spacer(),
@@ -100,6 +115,8 @@ class DayHeroHeader extends ConsumerWidget {
               IconButton(
                 tooltip: 'Search entries',
                 visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                padding: const EdgeInsets.all(6),
                 onPressed: () {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -107,37 +124,50 @@ class DayHeroHeader extends ConsumerWidget {
                     ),
                   );
                 },
-                icon: Icon(Symbols.search, color: colors.inkMuted),
+                icon: Icon(Symbols.search, color: colors.inkMuted, size: 21),
               ),
               IconButton(
                 tooltip: 'Jump to date',
                 visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                padding: const EdgeInsets.all(6),
                 onPressed: onPickDateTap,
-                icon: Icon(Symbols.calendar_month, color: colors.inkMuted),
+                icon: Icon(
+                  Symbols.calendar_month,
+                  color: colors.inkMuted,
+                  size: 21,
+                ),
               ),
               IconButton(
                 tooltip: 'Theme & Palette',
                 visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                padding: const EdgeInsets.all(6),
                 onPressed: () => showAppearanceSheet(
                   context,
                   onBannerTap: onBannerTap,
                   hasBanner: bannerPath != null,
                 ),
-                icon: Icon(Symbols.palette, color: colors.inkMuted),
+                icon: Icon(Symbols.palette, color: colors.inkMuted, size: 21),
               ),
             ],
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+          padding: const EdgeInsets.fromLTRB(
+            BreezeSpacing.lg,
+            2,
+            BreezeSpacing.lg,
+            BreezeSpacing.md,
+          ),
           child: GestureDetector(
             onTap: onBannerTap,
             child: AnimatedContainer(
               duration: BreezeMotion.expressiveDuration,
-              curve: Curves.easeOutCubic,
+              curve: BreezeMotion.enterCurve,
               height: heroHeight,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(28),
+                borderRadius: BreezeRadii.heroCard,
                 gradient: hasBanner
                     ? null
                     : LinearGradient(
@@ -148,10 +178,15 @@ class DayHeroHeader extends ConsumerWidget {
                           Color.lerp(
                             scheme.primaryContainer,
                             scheme.tertiaryContainer,
-                            0.45,
+                            0.55,
                           )!,
                         ],
                       ),
+                border: Border.all(
+                  color: scheme.outlineVariant.withValues(
+                    alpha: isDark ? 0.38 : 0.45,
+                  ),
+                ),
               ),
               clipBehavior: Clip.antiAlias,
               child: Stack(
@@ -163,16 +198,28 @@ class DayHeroHeader extends ConsumerWidget {
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) => const SizedBox.shrink(),
                     )
-                  else
-                    Positioned(
-                      right: -12,
-                      top: -14,
-                      child: Icon(
-                        Symbols.air,
-                        size: 112,
-                        color: scheme.onPrimaryContainer.withValues(alpha: 0.08),
+                  else ...[
+                    Positioned.fill(
+                      child: ExcludeSemantics(
+                        child: CustomPaint(
+                          painter: _HeroWindLinesPainter(
+                            color: scheme.onPrimaryContainer
+                                .withValues(alpha: isDark ? 0.1 : 0.08),
+                          ),
+                        ),
                       ),
                     ),
+                    Positioned(
+                      right: 14,
+                      bottom: 4,
+                      child: PipMascot(
+                        size: 62,
+                        mood: pipMood,
+                        reduceMotion: themeSettings.reduceMotion,
+                        decorative: true,
+                      ),
+                    ),
+                  ],
                   if (hasBanner)
                     Positioned.fill(
                       child: DecoratedBox(
@@ -181,8 +228,8 @@ class DayHeroHeader extends ConsumerWidget {
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
                             colors: [
-                              Colors.black.withValues(alpha: 0.08),
-                              Colors.black.withValues(alpha: 0.64),
+                              const Color(0xFF0E1518).withValues(alpha: 0.12),
+                              const Color(0xFF0E1518).withValues(alpha: 0.68),
                             ],
                             stops: const [0.22, 1.0],
                           ),
@@ -190,8 +237,8 @@ class DayHeroHeader extends ConsumerWidget {
                       ),
                     ),
                   Positioned(
-                    top: 12,
-                    right: 12,
+                    top: 10,
+                    right: 10,
                     child: _HeroMoodPill(
                       mood: mood,
                       hasBanner: hasBanner,
@@ -200,13 +247,13 @@ class DayHeroHeader extends ConsumerWidget {
                   ),
                   Positioned(
                     left: 16,
-                    right: 16,
+                    right: hasBanner ? 16 : 84,
                     bottom: 16,
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        const BreezeLogoMark(size: 36),
-                        const SizedBox(width: 12),
+                        BreezeLogoMark(size: 38, mood: pipMood),
+                        const SizedBox(width: BreezeSpacing.md),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -250,6 +297,37 @@ class DayHeroHeader extends ConsumerWidget {
   }
 }
 
+class _HeroWindLinesPainter extends CustomPainter {
+  _HeroWindLinesPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0
+      ..strokeCap = StrokeCap.round;
+
+    final path = Path()
+      ..moveTo(-12, size.height * 0.42)
+      ..cubicTo(
+        size.width * 0.28,
+        size.height * 0.14,
+        size.width * 0.62,
+        size.height * 0.65,
+        size.width + 12,
+        size.height * 0.28,
+      );
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _HeroWindLinesPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
 class _HeroMoodPill extends StatelessWidget {
   const _HeroMoodPill({
     required this.mood,
@@ -270,23 +348,39 @@ class _HeroMoodPill extends StatelessWidget {
     return Tooltip(
       message: mood == null ? 'Set weather mood' : 'Mood: ${mood!.label}',
       child: BreezePressable(
+        isButton: true,
+        semanticLabel: mood == null ? 'Set weather mood' : 'Mood: ${mood!.label}',
         onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-          decoration: BoxDecoration(
+        child: BreezeMorphBadge(
+          startShape: MaterialShapes.circle,
+          endShape: mood != null
+              ? shapeForWeatherMood(mood!)
+              : MaterialShapes.sunny,
+          morphed: mood != null,
+          size: 40,
+          color: hasBanner
+              ? const Color(0xFF0E1518).withValues(alpha: 0.52)
+              : (mood != null
+                  ? accent.withValues(alpha: 0.2)
+                  : scheme.surface.withValues(alpha: 0.8)),
+          borderSide: BorderSide(
             color: hasBanner
-                ? Colors.black.withValues(alpha: 0.48)
-                : (mood != null
-                    ? accent.withValues(alpha: 0.16)
-                    : scheme.surface.withValues(alpha: 0.72)),
-            borderRadius: BorderRadius.circular(999),
+                ? const Color(0xFFFFFEFB).withValues(alpha: 0.3)
+                : accent.withValues(alpha: mood != null ? 0.5 : 0.22),
+            width: 1.2,
           ),
           child: mood != null
-              ? Text(mood!.emoji, style: const TextStyle(fontSize: 15))
+              ? Text(
+                  mood!.emoji,
+                  textScaler: TextScaler.noScaling,
+                  style: const TextStyle(fontSize: 16, height: 1.0),
+                )
               : Icon(
                   Symbols.wb_sunny,
-                  size: 17,
-                  color: hasBanner ? Colors.white : colors.inkPrimary,
+                  size: 18,
+                  color: hasBanner
+                      ? const Color(0xFFFFFEFB)
+                      : colors.inkPrimary,
                 ),
         ),
       ),
@@ -311,17 +405,20 @@ class _TopFinishChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final bg = isCompleted
         ? colors.streakAccent
-        : scheme.primary.withValues(alpha: 0.12);
-    final fg = isCompleted ? colors.onStreakAccent : scheme.primary;
+        : scheme.primaryContainer.withValues(alpha: 0.85);
+    final fg = isCompleted ? colors.onStreakAccent : scheme.onPrimaryContainer;
 
     return BreezePressable(
+      isButton: true,
+      semanticLabel: isCompleted ? 'Day marked done' : 'Finish day',
       onTap: onTap,
       child: AnimatedContainer(
-        duration: BreezeMotion.microDuration,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        duration: BreezeMotion.stateDuration,
+        curve: BreezeMotion.enterCurve,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BreezeRadii.fullPill,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -332,11 +429,10 @@ class _TopFinishChip extends StatelessWidget {
               fill: isCompleted ? 1 : 0,
               color: fg,
             ),
-            const SizedBox(width: 5),
+            const SizedBox(width: 6),
             Text(
               isCompleted ? 'Done' : 'Finish',
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    fontSize: 13,
                     color: fg,
                   ),
             ),

@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:breeze/core/theme/breeze_motion.dart';
 import 'package:breeze/core/theme/breeze_palette.dart';
+import 'package:breeze/core/theme/breeze_tokens.dart';
 import 'package:breeze/core/utils/date_key.dart';
 import 'package:breeze/core/utils/haptics.dart';
 import 'package:breeze/data/models/journal_models.dart';
@@ -450,66 +451,80 @@ class _MomentDetailScreenState extends ConsumerState<MomentDetailScreen> {
         body: Column(
           children: [
             Expanded(
-              child: entriesAsync.hasError
-                  ? Center(child: Text('Error: ${entriesAsync.error}'))
-                  : (entriesAsync.isLoading && widget.initialEntries.isEmpty)
-                      ? const Center(child: CircularProgressIndicator())
-                      : ListView.separated(
-                          controller: _scrollController,
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          itemCount: entries.length,
-                          separatorBuilder: (_, _) => Divider(
-                            height: 1,
-                            indent: 22,
-                            endIndent: 22,
-                            color: scheme.outlineVariant.withValues(alpha: 0.25),
-                          ),
-                          itemBuilder: (context, index) {
-                            final entry = entries[index];
-                            final prev = index > 0 ? entries[index - 1] : null;
-                            final showTime = prev != null &&
-                                entry.createdAt
-                                        .difference(prev.createdAt)
-                                        .abs() >
-                                    const Duration(minutes: 1);
-                            final key = _entryKeys.putIfAbsent(
-                              entry.id,
-                              () => GlobalKey(),
-                            );
-
-                            return BreezeSpringEntrance(
-                              key: key,
-                              animate: false,
-                              reduceMotion: themeSettings.reduceMotion,
-                              child: EntryFlowItem(
-                                entry: entry,
-                                mediaStorage: mediaStorage,
-                                showTimestamp: showTime,
-                                isSelectionMode: _isSelectionMode,
-                                isSelected: _selectedEntryIds.contains(entry.id),
-                                isHighlighted: _highlightedEntryId == entry.id,
-                                onTap: () => _handleEntryTap(entry),
-                                onLongPress: () => _handleEntryLongPress(
-                                  entry,
-                                  entries.length,
-                                ),
-                                onToggleCheckbox: (lineIndex) {
-                                  ref
-                                      .read(journalRepositoryProvider)
-                                      .toggleCheckbox(entry.id, lineIndex);
-                                },
-                                onTagTap: (tag) {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) =>
-                                          SearchScreen(initialTag: tag),
-                                    ),
-                                  );
-                                },
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: BreezeLayout.maxReadingWidth,
+                  ),
+                  child: entriesAsync.hasError
+                      ? Center(child: Text('Error: ${entriesAsync.error}'))
+                      : (entriesAsync.isLoading && widget.initialEntries.isEmpty)
+                          ? const Center(child: CircularProgressIndicator())
+                          : ListView.separated(
+                              controller: _scrollController,
+                              padding: const EdgeInsets.symmetric(
+                                vertical: BreezeSpacing.md,
                               ),
-                            );
-                          },
-                        ),
+                              itemCount: entries.length,
+                              separatorBuilder: (_, _) => Divider(
+                                height: 1,
+                                indent: 22,
+                                endIndent: 22,
+                                color: scheme.outlineVariant
+                                    .withValues(alpha: 0.35),
+                              ),
+                              itemBuilder: (context, index) {
+                                final entry = entries[index];
+                                final prev =
+                                    index > 0 ? entries[index - 1] : null;
+                                final showTime = prev != null &&
+                                    entry.createdAt
+                                            .difference(prev.createdAt)
+                                            .abs() >
+                                        const Duration(minutes: 1);
+                                final key = _entryKeys.putIfAbsent(
+                                  entry.id,
+                                  () => GlobalKey(),
+                                );
+
+                                return BreezeSpringEntrance(
+                                  key: key,
+                                  animate: false,
+                                  reduceMotion: themeSettings.reduceMotion,
+                                  child: EntryFlowItem(
+                                    entry: entry,
+                                    mediaStorage: mediaStorage,
+                                    showTimestamp: showTime,
+                                    isSelectionMode: _isSelectionMode,
+                                    isSelected:
+                                        _selectedEntryIds.contains(entry.id),
+                                    isHighlighted:
+                                        _highlightedEntryId == entry.id,
+                                    onTap: () => _handleEntryTap(entry),
+                                    onLongPress: () => _handleEntryLongPress(
+                                      entry,
+                                      entries.length,
+                                    ),
+                                    onToggleCheckbox: (lineIndex) {
+                                      ref
+                                          .read(journalRepositoryProvider)
+                                          .toggleCheckbox(entry.id, lineIndex);
+                                    },
+                                    onTagTap: (tag) {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) =>
+                                              SearchScreen(initialTag: tag),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                );
+                              },
+                            ),
+                ),
+              ),
             ),
             if (!_isSelectionMode)
               StreamComposeBar(

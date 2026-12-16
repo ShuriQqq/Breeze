@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_new_shapes/material_new_shapes.dart';
 import 'package:breeze/core/theme/breeze_motion.dart';
 import 'package:breeze/core/theme/breeze_palette.dart';
+import 'package:breeze/core/theme/breeze_tokens.dart';
+import 'package:breeze/core/widgets/breeze_shape_widgets.dart';
+import 'package:breeze/core/widgets/pip_mascot.dart';
 import 'package:breeze/data/media/media_storage_service.dart';
 import 'package:breeze/data/models/journal_models.dart';
 import 'package:breeze/features/stream/widgets/moment_card.dart';
@@ -39,63 +42,82 @@ class GroupedEntryList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CustomScrollView(
-      controller: scrollController,
-      slivers: [
-        SliverToBoxAdapter(child: heroHeader),
-        SliverToBoxAdapter(
-          child: AnimatedSize(
-            duration: reduceMotion
-                ? Duration.zero
-                : const Duration(milliseconds: 240),
-            curve: Curves.easeOutCubic,
-            alignment: Alignment.topCenter,
-            child: statusBanner ?? const SizedBox.shrink(),
-          ),
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          maxWidth: BreezeLayout.maxReadingWidth,
         ),
-        if (blocks.isEmpty)
-          const SliverFillRemaining(
-            hasScrollBody: false,
-            child: _StreamEmptyState(),
-          )
-        else
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-            sliver: SliverList.builder(
-              itemCount: blocks.length,
-              itemBuilder: (context, index) {
-                final block = blocks[index];
-                final key =
-                    blockKeys.putIfAbsent(block.blockId, () => GlobalKey());
-
-                return Padding(
-                  key: key,
-                  padding: EdgeInsets.only(
-                    bottom: index == blocks.length - 1 ? 0 : 12,
-                  ),
-                  child: BreezeSpringEntrance(
-                    animate: animateNewBlockIds.contains(block.blockId),
-                    reduceMotion: reduceMotion,
-                    child: MomentCard(
-                      block: block,
-                      mediaStorage: mediaStorage,
-                      onTap: () => onMomentTap(block),
-                      onLongPress: () => onMomentLongPress(block),
-                      onToggleCheckbox: onToggleCheckbox,
-                      onTagTap: onTagTap,
-                    ),
-                  ),
-                );
-              },
+        child: CustomScrollView(
+          controller: scrollController,
+          slivers: [
+            SliverToBoxAdapter(child: heroHeader),
+            SliverToBoxAdapter(
+              child: AnimatedSize(
+                duration: reduceMotion
+                    ? Duration.zero
+                    : BreezeMotion.stateDuration,
+                curve: BreezeMotion.enterCurve,
+                alignment: Alignment.topCenter,
+                child: statusBanner ?? const SizedBox.shrink(),
+              ),
             ),
-          ),
-      ],
+            if (blocks.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: _StreamEmptyState(reduceMotion: reduceMotion),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(
+                  BreezeSpacing.lg,
+                  BreezeSpacing.xs,
+                  BreezeSpacing.lg,
+                  24,
+                ),
+                sliver: SliverList.builder(
+                  itemCount: blocks.length,
+                  itemBuilder: (context, index) {
+                    final block = blocks[index];
+                    final key = blockKeys.putIfAbsent(
+                      block.blockId,
+                      () => GlobalKey(),
+                    );
+
+                    return Padding(
+                      key: key,
+                      padding: EdgeInsets.only(
+                        bottom: index == blocks.length - 1
+                            ? 0
+                            : BreezeSpacing.md,
+                      ),
+                      child: BreezeSpringEntrance(
+                        animate: animateNewBlockIds.contains(block.blockId),
+                        reduceMotion: reduceMotion,
+                        child: MomentCard(
+                          block: block,
+                          mediaStorage: mediaStorage,
+                          onTap: () => onMomentTap(block),
+                          onLongPress: () => onMomentLongPress(block),
+                          onToggleCheckbox: onToggleCheckbox,
+                          onTagTap: onTagTap,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
 
 class _StreamEmptyState extends StatelessWidget {
-  const _StreamEmptyState();
+  const _StreamEmptyState({required this.reduceMotion});
+
+  final bool reduceMotion;
 
   @override
   Widget build(BuildContext context) {
@@ -104,31 +126,41 @@ class _StreamEmptyState extends StatelessWidget {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+        padding: const EdgeInsets.symmetric(
+          horizontal: BreezeSpacing.xxl,
+          vertical: BreezeSpacing.xl,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 60,
-              height: 60,
-              decoration: BoxDecoration(
-                color: scheme.primary.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Symbols.air,
-                size: 30,
-                color: scheme.primary,
-              ),
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                Container(
+                  width: 92,
+                  height: 92,
+                  decoration: ShapeDecoration(
+                    color: scheme.primaryContainer.withValues(alpha: 0.65),
+                    shape: BreezePolygonBorder(
+                      polygon: MaterialShapes.softBurst,
+                    ),
+                  ),
+                ),
+                PipMascot(
+                  size: 76,
+                  mood: PipMood.curious,
+                  reduceMotion: reduceMotion,
+                ),
+              ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: BreezeSpacing.lg),
             Text(
               'A fresh page awaits',
-              style: Theme.of(context).textTheme.titleMedium,
+              style: Theme.of(context).textTheme.titleLarge,
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: BreezeSpacing.xs),
             Text(
-              'Capture a thought below — rapid thoughts gather into one moment card.',
+              'Capture a thought below. Rapid notes within 10 minutes gather into one moment card.',
               textAlign: TextAlign.center,
               style: Theme.of(context)
                   .textTheme

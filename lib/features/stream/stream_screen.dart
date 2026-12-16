@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:breeze/core/utils/date_key.dart';
 import 'package:breeze/core/utils/haptics.dart';
 import 'package:breeze/core/widgets/breeze_celebration_overlay.dart';
+import 'package:breeze/core/widgets/breeze_sky_backdrop.dart';
 import 'package:breeze/data/models/journal_models.dart';
 import 'package:breeze/data/providers/app_providers.dart';
 import 'package:breeze/data/providers/settings_providers.dart';
@@ -384,79 +385,86 @@ class _StreamScreenState extends ConsumerState<StreamScreen> {
     );
 
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Stack(
-          children: [
-            Column(
-              children: [
-                Expanded(
-                  child: entriesAsync.when(
-                    loading: () =>
-                        const Center(child: CircularProgressIndicator()),
-                    error: (err, _) => Center(child: Text('Error: $err')),
-                    data: (_) => GroupedEntryList(
-                      blocks: blocks,
-                      heroHeader: heroHeader,
-                      statusBanner:
-                          (day?.isCompleted == true && _showCompletedBanner)
-                              ? DayCompletedBanner(
-                                  onTap: _dismissCompletedBanner,
-                                )
-                              : null,
-                      scrollController: _scrollController,
-                      mediaStorage: mediaStorage,
-                      animateNewBlockIds: _animateNewBlockIds,
-                      blockKeys: _blockKeys,
-                      reduceMotion: themeSettings.reduceMotion,
-                      onMomentTap: _openMoment,
-                      onMomentLongPress: _handleMomentLongPress,
-                      onToggleCheckbox: (entry, lineIndex) {
-                        ref
-                            .read(journalRepositoryProvider)
-                            .toggleCheckbox(entry.id, lineIndex);
-                      },
-                      onTagTap: (tag) {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => SearchScreen(initialTag: tag),
-                          ),
-                        );
-                      },
+      body: BreezeSkyBackdrop(
+        mood: day?.mood,
+        reduceMotion: themeSettings.reduceMotion,
+        intensity: 0.45,
+        child: SafeArea(
+          bottom: false,
+          child: Stack(
+            children: [
+              Column(
+                children: [
+                  Expanded(
+                    child: entriesAsync.when(
+                      loading: () =>
+                          const Center(child: CircularProgressIndicator()),
+                      error: (err, _) => Center(child: Text('Error: $err')),
+                      data: (_) => GroupedEntryList(
+                        blocks: blocks,
+                        heroHeader: heroHeader,
+                        statusBanner:
+                            (day?.isCompleted == true && _showCompletedBanner)
+                                ? DayCompletedBanner(
+                                    onTap: _dismissCompletedBanner,
+                                  )
+                                : null,
+                        scrollController: _scrollController,
+                        mediaStorage: mediaStorage,
+                        animateNewBlockIds: _animateNewBlockIds,
+                        blockKeys: _blockKeys,
+                        reduceMotion: themeSettings.reduceMotion,
+                        onMomentTap: _openMoment,
+                        onMomentLongPress: _handleMomentLongPress,
+                        onToggleCheckbox: (entry, lineIndex) {
+                          ref
+                              .read(journalRepositoryProvider)
+                              .toggleCheckbox(entry.id, lineIndex);
+                        },
+                        onTagTap: (tag) {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => SearchScreen(initialTag: tag),
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ),
-                ),
-                StreamComposeBar(
-                  controller: _textController,
-                  focusNode: _focusNode,
-                  stagedPhotos: _stagedPhotos,
-                  mediaStorage: mediaStorage,
+                  StreamComposeBar(
+                    controller: _textController,
+                    focusNode: _focusNode,
+                    stagedPhotos: _stagedPhotos,
+                    mediaStorage: mediaStorage,
+                    reduceMotion: themeSettings.reduceMotion,
+                    onSend: _sendEntry,
+                    onPickPhoto: _pickPhoto,
+                    onRemovePhoto: (index) {
+                      final removed = _stagedPhotos.removeAt(index);
+                      setState(() {});
+                      unawaited(
+                        mediaStorage?.deleteRelativePaths(
+                          [removed.relativePath],
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+              Positioned.fill(
+                child: BreezeCelebrationOverlay(
+                  visible: _showCelebration,
+                  entryCount: entries.length,
                   reduceMotion: themeSettings.reduceMotion,
-                  onSend: _sendEntry,
-                  onPickPhoto: _pickPhoto,
-                  onRemovePhoto: (index) {
-                    final removed = _stagedPhotos.removeAt(index);
-                    setState(() {});
-                    unawaited(
-                      mediaStorage?.deleteRelativePaths([removed.relativePath]),
-                    );
+                  onFinished: () {
+                    if (!mounted) return;
+                    setState(() => _showCelebration = false);
+                    _scheduleBannerAutoDismiss();
                   },
                 ),
-              ],
-            ),
-            Positioned.fill(
-              child: BreezeCelebrationOverlay(
-                visible: _showCelebration,
-                entryCount: entries.length,
-                reduceMotion: themeSettings.reduceMotion,
-                onFinished: () {
-                  if (!mounted) return;
-                  setState(() => _showCelebration = false);
-                  _scheduleBannerAutoDismiss();
-                },
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

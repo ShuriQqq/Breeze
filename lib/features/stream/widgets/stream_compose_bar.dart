@@ -1,15 +1,19 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:material_new_shapes/material_new_shapes.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:breeze/core/theme/breeze_motion.dart';
 import 'package:breeze/core/theme/breeze_palette.dart';
+import 'package:breeze/core/theme/breeze_tokens.dart';
 import 'package:breeze/core/utils/haptics.dart';
 import 'package:breeze/core/utils/text_utils.dart';
+import 'package:breeze/core/widgets/breeze_shape_widgets.dart';
 import 'package:breeze/data/media/media_storage_service.dart';
 import 'package:breeze/data/models/journal_models.dart';
 
-/// Pill-shaped compose bar with staged photos and a 5-action quick format strip.
+/// Expressive pill compose dock with staged photos, 5-action quick format strip,
+/// and an M3E morphing Send button.
 class StreamComposeBar extends StatelessWidget {
   const StreamComposeBar({
     super.key,
@@ -84,120 +88,144 @@ class StreamComposeBar extends StatelessWidget {
         color: scheme.surfaceContainerLow,
         border: Border(
           top: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: 0.4),
+            color: scheme.outlineVariant.withValues(alpha: 0.5),
           ),
         ),
       ),
       child: SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (stagedPhotos.isNotEmpty) ...[
-                _StagedPhotoStrip(
-                  photos: stagedPhotos,
-                  mediaStorage: mediaStorage,
-                  onRemove: onRemovePhoto,
-                ),
-                const SizedBox(height: 8),
-              ],
-              AnimatedSize(
-                duration: reduceMotion
-                    ? Duration.zero
-                    : BreezeMotion.microDuration,
-                curve: Curves.easeOutCubic,
-                child: showFormatStrip
-                    ? Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: _QuickFormatStrip(
-                          controller: controller,
-                          onPhotoTap: () => _openPhotoSheet(context),
-                        ),
-                      )
-                    : const SizedBox.shrink(),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: BreezeLayout.maxReadingWidth,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                BreezeSpacing.md,
+                BreezeSpacing.sm,
+                BreezeSpacing.md,
+                10,
               ),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  IconButton(
-                    tooltip: 'Add photo',
-                    onPressed: () => _openPhotoSheet(context),
-                    icon: Icon(
-                      Symbols.add_photo_alternate,
-                      color: colors.inkMuted,
+                  if (stagedPhotos.isNotEmpty) ...[
+                    _StagedPhotoStrip(
+                      photos: stagedPhotos,
+                      mediaStorage: mediaStorage,
+                      onRemove: onRemovePhoto,
                     ),
+                    const SizedBox(height: BreezeSpacing.sm),
+                  ],
+                  AnimatedSize(
+                    duration: reduceMotion
+                        ? Duration.zero
+                        : BreezeMotion.microDuration,
+                    curve: BreezeMotion.enterCurve,
+                    child: showFormatStrip
+                        ? Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: BreezeSpacing.sm,
+                            ),
+                            child: _QuickFormatStrip(
+                              controller: controller,
+                              onPhotoTap: () => _openPhotoSheet(context),
+                            ),
+                          )
+                        : const SizedBox.shrink(),
                   ),
-                  Expanded(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: colors.bubbleSurface,
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(
-                          color: scheme.outlineVariant.withValues(alpha: 0.5),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      IconButton(
+                        tooltip: 'Add photo',
+                        onPressed: () => _openPhotoSheet(context),
+                        icon: Icon(
+                          Symbols.add_photo_alternate,
+                          color: colors.inkMuted,
                         ),
                       ),
-                      child: TextField(
-                        controller: controller,
-                        focusNode: focusNode,
-                        minLines: 1,
-                        maxLines: 5,
-                        textCapitalization: TextCapitalization.sentences,
-                        style: Theme.of(context).textTheme.bodyLarge,
-                        decoration: InputDecoration(
-                          hintText: hintText,
-                          hintStyle: Theme.of(context)
-                              .textTheme
-                              .bodyLarge
-                              ?.copyWith(color: colors.inkMuted),
-                          border: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 11,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  ValueListenableBuilder<TextEditingValue>(
-                    valueListenable: controller,
-                    builder: (context, value, _) {
-                      final canSend = value.text.trim().isNotEmpty ||
-                          stagedPhotos.isNotEmpty;
-                      return BreezePressable(
-                        reduceMotion: reduceMotion,
-                        onTap: canSend
-                            ? () {
-                                BreezeHaptics.lightTick();
-                                onSend();
-                              }
-                            : null,
+                      Expanded(
                         child: AnimatedContainer(
                           duration: BreezeMotion.microDuration,
-                          width: 46,
-                          height: 46,
                           decoration: BoxDecoration(
-                            color: canSend
-                                ? scheme.primary
-                                : scheme.surfaceContainerHigh,
-                            borderRadius: BorderRadius.circular(18),
+                            color: colors.bubbleSurface,
+                            borderRadius: BreezeRadii.card,
+                            border: Border.all(
+                              color: focusNode.hasFocus
+                                  ? scheme.primary.withValues(alpha: 0.7)
+                                  : scheme.outlineVariant
+                                      .withValues(alpha: 0.65),
+                              width: focusNode.hasFocus ? 1.5 : 1.0,
+                            ),
                           ),
-                          child: Icon(
-                            Symbols.arrow_upward,
-                            color: canSend
-                                ? scheme.onPrimary
-                                : colors.inkMuted,
-                            weight: 600,
+                          child: TextField(
+                            controller: controller,
+                            focusNode: focusNode,
+                            minLines: 1,
+                            maxLines: 5,
+                            textCapitalization: TextCapitalization.sentences,
+                            style: Theme.of(context).textTheme.bodyLarge,
+                            decoration: InputDecoration(
+                              hintText: hintText,
+                              hintStyle: Theme.of(context)
+                                  .textTheme
+                                  .bodyLarge
+                                  ?.copyWith(color: colors.inkMuted),
+                              border: InputBorder.none,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: BreezeSpacing.lg,
+                                vertical: 11,
+                              ),
+                            ),
                           ),
                         ),
-                      );
-                    },
+                      ),
+                      const SizedBox(width: BreezeSpacing.sm),
+                      ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: controller,
+                        builder: (context, value, _) {
+                          final canSend = value.text.trim().isNotEmpty ||
+                              stagedPhotos.isNotEmpty;
+                          return Tooltip(
+                            message: 'Send thought',
+                            child: BreezePressable(
+                              reduceMotion: reduceMotion,
+                              isButton: true,
+                              semanticLabel: 'Send thought',
+                              onTap: canSend
+                                  ? () {
+                                      BreezeHaptics.lightTick();
+                                      onSend();
+                                    }
+                                  : null,
+                              child: BreezeMorphBadge(
+                                startShape: MaterialShapes.square,
+                                endShape: MaterialShapes.clover4Leaf,
+                                morphed: canSend,
+                                size: 48,
+                                reduceMotion: reduceMotion,
+                                color: canSend
+                                    ? scheme.primary
+                                    : scheme.surfaceContainerHigh,
+                                child: Icon(
+                                  Symbols.arrow_upward,
+                                  color: canSend
+                                      ? scheme.onPrimary
+                                      : colors.inkMuted,
+                                  weight: 700,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -270,9 +298,9 @@ class _FormatChip extends StatelessWidget {
       padding: const EdgeInsets.only(right: 6),
       child: Material(
         color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BreezeRadii.fullPill,
         child: InkWell(
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BreezeRadii.fullPill,
           onTap: () {
             BreezeHaptics.selection();
             onTap();
@@ -309,7 +337,7 @@ class _StagedPhotoStrip extends StatelessWidget {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: photos.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        separatorBuilder: (_, _) => const SizedBox(width: BreezeSpacing.sm),
         itemBuilder: (context, index) {
           final photo = photos[index];
           final file = mediaStorage?.resolveFile(photo.relativePath);
@@ -317,7 +345,7 @@ class _StagedPhotoStrip extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BreezeRadii.innerTile,
                 child: SizedBox(
                   width: 72,
                   height: 72,
@@ -332,19 +360,22 @@ class _StagedPhotoStrip extends StatelessWidget {
               Positioned(
                 top: 4,
                 right: 4,
-                child: GestureDetector(
-                  onTap: () => onRemove(index),
-                  child: Container(
-                    width: 22,
-                    height: 22,
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.65),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Symbols.close,
-                      size: 14,
-                      color: Colors.white,
+                child: Tooltip(
+                  message: 'Remove photo',
+                  child: GestureDetector(
+                    onTap: () => onRemove(index),
+                    child: Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0E1518).withValues(alpha: 0.72),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Symbols.close,
+                        size: 14,
+                        color: Color(0xFFFFFEFB),
+                      ),
                     ),
                   ),
                 ),
