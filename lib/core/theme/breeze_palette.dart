@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 enum BreezePaletteId {
   morningBreeze('Morning Breeze', 'Washi alabaster, airy teal & persimmon'),
   meadow('Meadow', 'Botanical moss, sunlit marigold & mint dew'),
-  peachSky('Peach Sky', 'Twilight sky, sunset coral & golden hour'),
+  peachSky('Peach Sky', 'Sunset peach, golden apricot & warm dusk'),
   sakuraWind('Sakura Wind', 'Blossom washi, plum rose & warm apricot'),
   dynamicColor('Dynamic Color', 'Matches your Android wallpaper');
 
@@ -213,52 +213,56 @@ class BreezeColors extends ThemeExtension<BreezeColors> {
       case BreezePaletteId.peachSky:
         return isDark
             ? ColorScheme.fromSeed(
-                seedColor: const Color(0xFF2D639B),
+                seedColor: const Color(0xFFE07A5F),
                 brightness: Brightness.dark,
                 dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
               ).copyWith(
-                primary: const Color(0xFF8CC0F4),
-                onPrimary: const Color(0xFF08213B),
-                primaryContainer: const Color(0xFF1A3452),
-                onPrimaryContainer: const Color(0xFFDCEBFF),
-                secondary: const Color(0xFFF78E80),
-                onSecondary: const Color(0xFF3C110C),
-                tertiary: const Color(0xFFFFDFB0),
-                tertiaryContainer: const Color(0xFF423220),
-                onTertiaryContainer: const Color(0xFFFFF0D9),
-                surface: const Color(0xFF111520),
-                surfaceContainerLowest: const Color(0xFF0C0F18),
-                surfaceContainerLow: const Color(0xFF181D2B),
-                surfaceContainer: const Color(0xFF202638),
-                surfaceContainerHigh: const Color(0xFF283045),
-                surfaceContainerHighest: const Color(0xFF323B54),
-                onSurface: const Color(0xFFF1F3FA),
-                onSurfaceVariant: const Color(0xFFA7B0C4),
-                outlineVariant: const Color(0xFF2E374E),
+                primary: const Color(0xFFFFB094),
+                onPrimary: const Color(0xFF42160A),
+                primaryContainer: const Color(0xFF522A22),
+                onPrimaryContainer: const Color(0xFFFFE1D6),
+                secondary: const Color(0xFFFFCA8C),
+                onSecondary: const Color(0xFF3E2204),
+                secondaryContainer: const Color(0xFF4A311B),
+                onSecondaryContainer: const Color(0xFFFFE8CE),
+                tertiary: const Color(0xFFF6A5B8),
+                tertiaryContainer: const Color(0xFF4A2531),
+                onTertiaryContainer: const Color(0xFFFFDFE7),
+                surface: const Color(0xFF1A1314),
+                surfaceContainerLowest: const Color(0xFF130D0E),
+                surfaceContainerLow: const Color(0xFF231A1C),
+                surfaceContainer: const Color(0xFF2C2123),
+                surfaceContainerHigh: const Color(0xFF36282B),
+                surfaceContainerHighest: const Color(0xFF423236),
+                onSurface: const Color(0xFFFAF1EE),
+                onSurfaceVariant: const Color(0xFFC8B2AC),
+                outlineVariant: const Color(0xFF4A383A),
               )
             : ColorScheme.fromSeed(
-                seedColor: const Color(0xFF2D639B),
+                seedColor: const Color(0xFFC8543A),
                 brightness: Brightness.light,
                 dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
               ).copyWith(
-                primary: const Color(0xFF2D639B),
-                onPrimary: const Color(0xFFFAFCFF),
-                primaryContainer: const Color(0xFFDCEBFF),
-                onPrimaryContainer: const Color(0xFF0F2B4B),
-                secondary: const Color(0xFFD45244),
-                onSecondary: const Color(0xFFFFFAF9),
-                tertiary: const Color(0xFFFFD89B),
-                tertiaryContainer: const Color(0xFFFFEED4),
-                onTertiaryContainer: const Color(0xFF422B0C),
-                surface: const Color(0xFFFCF7F3),
+                primary: const Color(0xFFC24F36),
+                onPrimary: const Color(0xFFFFFAF7),
+                primaryContainer: const Color(0xFFFFDFD2),
+                onPrimaryContainer: const Color(0xFF4A180D),
+                secondary: const Color(0xFFC56C22),
+                onSecondary: const Color(0xFFFFFBF7),
+                secondaryContainer: const Color(0xFFFFE8CC),
+                onSecondaryContainer: const Color(0xFF432204),
+                tertiary: const Color(0xFFFFC9A8),
+                tertiaryContainer: const Color(0xFFFFEDE1),
+                onTertiaryContainer: const Color(0xFF4A2011),
+                surface: const Color(0xFFFFF7F2),
                 surfaceContainerLowest: const Color(0xFFFFFEFD),
-                surfaceContainerLow: const Color(0xFFF5EDE6),
-                surfaceContainer: const Color(0xFFEDE2D9),
-                surfaceContainerHigh: const Color(0xFFE4D6CB),
-                surfaceContainerHighest: const Color(0xFFDBCBC0),
-                onSurface: const Color(0xFF19202C),
-                onSurfaceVariant: const Color(0xFF4F596B),
-                outlineVariant: const Color(0xFFD8CCC2),
+                surfaceContainerLow: const Color(0xFFFAECE4),
+                surfaceContainer: const Color(0xFFF4E2D8),
+                surfaceContainerHigh: const Color(0xFFECD6CA),
+                surfaceContainerHighest: const Color(0xFFE3C9BC),
+                onSurface: const Color(0xFF281A17),
+                onSurfaceVariant: const Color(0xFF6B534C),
+                outlineVariant: const Color(0xFFE4CFC5),
               );
 
       case BreezePaletteId.sakuraWind:
@@ -361,16 +365,16 @@ class BreezeColors extends ThemeExtension<BreezeColors> {
             ? const Color(0xFF72D9A8).withValues(alpha: 0.14)
             : const Color(0xFF247350).withValues(alpha: 0.11);
       case BreezePaletteId.peachSky:
-        streak = isDark ? const Color(0xFFF78E80) : const Color(0xFFBC3B2F);
-        sunbeam = isDark ? const Color(0xFFFFDFB0) : const Color(0xFFFFD89B);
-        bubble = isDark ? const Color(0xFF1A2030) : const Color(0xFFFFFEFD);
+        streak = isDark ? const Color(0xFFFFB094) : const Color(0xFFC24F36);
+        sunbeam = isDark ? const Color(0xFFFFCA8C) : const Color(0xFFFFC9A8);
+        bubble = isDark ? const Color(0xFF241B1D) : const Color(0xFFFFFEFD);
         inkPrimary = resolved.onSurface;
         inkMuted = resolved.onSurfaceVariant;
-        skyTop = isDark ? const Color(0xFF19223B) : const Color(0xFFDFEEFF);
-        skyHorizon = isDark ? const Color(0xFF111520) : const Color(0xFFFCF7F3);
+        skyTop = isDark ? const Color(0xFF331E21) : const Color(0xFFFFE3D4);
+        skyHorizon = isDark ? const Color(0xFF1A1314) : const Color(0xFFFFF7F2);
         windRibbon = isDark
-            ? const Color(0xFF8CC0F4).withValues(alpha: 0.14)
-            : const Color(0xFF2D639B).withValues(alpha: 0.11);
+            ? const Color(0xFFFFB094).withValues(alpha: 0.16)
+            : const Color(0xFFC24F36).withValues(alpha: 0.12);
       case BreezePaletteId.sakuraWind:
         streak = isDark ? const Color(0xFFF4A278) : const Color(0xFFAC481A);
         sunbeam = isDark ? const Color(0xFFF7D1DE) : const Color(0xFFF6C2D4);

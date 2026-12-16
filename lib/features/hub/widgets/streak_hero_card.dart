@@ -66,57 +66,65 @@ class StreakHeroCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: BreezeRollingNumber(
-                        value: streak,
-                        formatter: (v) =>
-                            v == 1 ? '1 day streak' : '$v day streak',
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleLarge
-                            ?.merge(BreezeTheme.tabularStyle),
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: BreezeRollingNumber(
+                              value: streak,
+                              formatter: (v) =>
+                                  v == 1 ? '1 day streak' : '$v day streak',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleLarge
+                                  ?.merge(BreezeTheme.tabularStyle),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: BreezeSpacing.sm),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerHigh,
+                            borderRadius: BreezeRadii.fullPill,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Symbols.emoji_events,
+                                size: 14,
+                                color: colors.streakAccent,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Best ${summary.longestStreak}',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelSmall
+                                    ?.copyWith(color: colors.inkPrimary),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
+                    const SizedBox(height: 2),
                     Text(
                       summary.totalActiveDays == 0
                           ? 'Start your rhythm today'
                           : '${summary.totalActiveDays} active ${summary.totalActiveDays == 1 ? 'day' : 'days'}',
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context)
                           .textTheme
                           .bodySmall
                           ?.copyWith(color: colors.inkMuted),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: BreezeSpacing.sm),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainerHigh,
-                  borderRadius: BreezeRadii.fullPill,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Symbols.emoji_events,
-                      size: 14,
-                      color: colors.streakAccent,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Best ${summary.longestStreak}',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: colors.inkPrimary,
-                          ),
                     ),
                   ],
                 ),

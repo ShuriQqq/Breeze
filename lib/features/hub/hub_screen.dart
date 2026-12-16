@@ -121,13 +121,22 @@ class _HubScreenState extends ConsumerState<HubScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                _greetingFor(now),
-                                style: Theme.of(context).textTheme.headlineSmall,
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  _greetingFor(now),
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style:
+                                      Theme.of(context).textTheme.headlineSmall,
+                                ),
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                DateFormat('EEEE, MMMM d').format(now),
+                                DateFormat('EEE, MMMM d').format(now),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: Theme.of(context)
                                     .textTheme
                                     .labelMedium

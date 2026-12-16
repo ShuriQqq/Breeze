@@ -210,10 +210,10 @@ class DayHeroHeader extends ConsumerWidget {
                       ),
                     ),
                     Positioned(
-                      right: 14,
+                      right: 8,
                       bottom: 4,
                       child: PipMascot(
-                        size: 62,
+                        size: 56,
                         mood: pipMood,
                         reduceMotion: themeSettings.reduceMotion,
                         decorative: true,
@@ -247,8 +247,8 @@ class DayHeroHeader extends ConsumerWidget {
                   ),
                   Positioned(
                     left: 16,
-                    right: hasBanner ? 16 : 84,
-                    bottom: 16,
+                    right: hasBanner ? 16 : 68,
+                    bottom: 14,
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
@@ -274,7 +274,7 @@ class DayHeroHeader extends ConsumerWidget {
                               const SizedBox(height: 2),
                               Text(
                                 metaLine,
-                                maxLines: 1,
+                                maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: Theme.of(context)
                                     .textTheme

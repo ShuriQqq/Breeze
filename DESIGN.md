@@ -25,7 +25,7 @@ All palettes are tuned beyond raw `ColorScheme.fromSeed`, use the M3 surface-con
 |---|---|---|---|---|---|
 | **Morning Breeze** *(Default)* | `#0B7E7E` (Airy Teal) | `#E86348` (Persimmon Coral) | `#F5C249` (Sunbeam Gold) | `#FAF7F0` (Washi Alabaster) | `#0E1518` (Starlit Slate) |
 | **Meadow** | `#247350` (Botanical Moss) | `#D97E2A` (Marigold) | `#A9DFBF` (Mint Dew) | `#F6FAF4` (Soft Linen) | `#0D1612` (Pine Night) |
-| **Peach Sky** | `#2D639B` (Twilight Sky) | `#E05A4B` (Sunset Peach) | `#FFD89B` (Golden Hour) | `#FCF7F3` (Porcelain Blush) | `#111520` (Twilight Indigo) |
+| **Peach Sky** | `#C24F36` (Sunset Peach) | `#C56C22` (Warm Apricot) | `#FFC9A8` (Golden Dusk) | `#FFF7F2` (Sunlit Peach) | `#1A1314` (Warm Dusk) |
 | **Sakura Wind** | `#B8436B` (Plum Blossom) | `#E07A48` (Warm Apricot) | `#FAD2E1` (Petal Mist) | `#FDF7F8` (Blossom Washi) | `#171116` (Evening Plum) |
 | **Dynamic Color** | Android 12+ wallpaper seed | Harmonized secondary | Harmonized tertiary | Wallpaper-derived | Wallpaper-derived |
 

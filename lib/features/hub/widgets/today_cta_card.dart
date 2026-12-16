@@ -43,17 +43,13 @@ class TodayCtaCard extends StatelessWidget {
 
     final String title;
     final String subtitle;
-    final String actionLabel;
-    final IconData actionIcon;
 
     if (isCompleted) {
       final count = entries.length;
       title = 'Today completed';
       subtitle = count == 0
           ? 'Marked complete · Tap to add a late note'
-          : '$count ${count == 1 ? 'thought' : 'thoughts'} saved · View or add';
-      actionLabel = 'Open';
-      actionIcon = Symbols.verified;
+          : '$count ${count == 1 ? 'thought' : 'thoughts'} saved · Tap to view or add';
     } else if (hasEntries) {
       final latest = entries.last;
       final preview = latest.body.trim().isNotEmpty
@@ -63,13 +59,9 @@ class TodayCtaCard extends StatelessWidget {
           'Continue · ${entries.length} ${entries.length == 1 ? 'thought' : 'thoughts'}';
       subtitle =
           '${DateKeyUtils.formatTimeLabel(latest.createdAt)} · $preview';
-      actionLabel = 'Write';
-      actionIcon = Symbols.edit;
     } else {
       title = "What's on your mind today?";
       subtitle = 'Drop a quick thought into the breeze.';
-      actionLabel = 'Start Today';
-      actionIcon = Symbols.air;
     }
 
     final pipMood = isCompleted
@@ -197,44 +189,46 @@ class TodayCtaCard extends StatelessWidget {
                         const SizedBox(width: BreezeSpacing.sm),
                         BreezeMoodBadge(mood: day!.mood!, size: 30, filled: true),
                       ],
-                      const SizedBox(width: BreezeSpacing.sm),
                       const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
+                      if (isCompleted)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.streakAccent,
+                            borderRadius: BreezeRadii.fullPill,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Symbols.verified,
+                                size: 14,
+                                fill: 1,
+                                color: colors.onStreakAccent,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Done',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelSmall
+                                    ?.copyWith(
+                                      color: colors.onStreakAccent,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else
+                        Icon(
+                          Symbols.arrow_outward,
+                          size: 18,
+                          color: mutedColor,
                         ),
-                        decoration: BoxDecoration(
-                          color: isCompleted
-                              ? colors.streakAccent
-                              : scheme.primary,
-                          borderRadius: BreezeRadii.fullPill,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              actionIcon,
-                              size: 16,
-                              color: isCompleted
-                                  ? colors.onStreakAccent
-                                  : scheme.onPrimary,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              actionLabel,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelLarge
-                                  ?.copyWith(
-                                    color: isCompleted
-                                        ? colors.onStreakAccent
-                                        : scheme.onPrimary,
-                                  ),
-                            ),
-                          ],
-                        ),
-                      ),
                     ],
                   ),
                   const SizedBox(height: BreezeSpacing.lg),

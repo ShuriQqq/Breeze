@@ -84,12 +84,12 @@ class StatsOverviewCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: BreezeSpacing.lg),
+          const SizedBox(height: BreezeSpacing.md),
           Divider(
             height: 1,
             color: scheme.outlineVariant.withValues(alpha: 0.45),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: BreezeSpacing.md),
           Row(
             children: [
               Expanded(
@@ -173,53 +173,59 @@ class _MetricTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = BreezeColors.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
       decoration: BoxDecoration(
         color: tint,
         borderRadius: BreezeRadii.medium,
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: ShapeDecoration(
-              color: iconColor.withValues(alpha: 0.14),
-              shape: BreezePolygonBorder(polygon: shape),
-            ),
-            child: Icon(
-              icon,
-              size: 19,
-              fill: fillIcon ? 1 : 0,
-              color: iconColor,
-            ),
+          Row(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                decoration: ShapeDecoration(
+                  color: iconColor.withValues(alpha: 0.14),
+                  shape: BreezePolygonBorder(polygon: shape),
+                ),
+                child: Icon(
+                  icon,
+                  size: 15,
+                  fill: fillIcon ? 1 : 0,
+                  color: iconColor,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700)
+                        .merge(BreezeTheme.tabularStyle),
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700)
-                      .merge(BreezeTheme.tabularStyle),
-                ),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context)
-                      .textTheme
-                      .labelSmall
-                      ?.copyWith(color: colors.inkMuted),
-                ),
-              ],
-            ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context)
+                .textTheme
+                .labelSmall
+                ?.copyWith(color: colors.inkMuted),
           ),
         ],
       ),
