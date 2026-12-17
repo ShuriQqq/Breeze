@@ -7,7 +7,6 @@ import 'package:breeze/core/theme/breeze_palette.dart';
 import 'package:breeze/core/theme/breeze_tokens.dart';
 import 'package:breeze/core/utils/date_key.dart';
 import 'package:breeze/core/widgets/appearance_sheet.dart';
-import 'package:breeze/core/widgets/breeze_logo_mark.dart';
 import 'package:breeze/core/widgets/breeze_shape_widgets.dart';
 import 'package:breeze/core/widgets/pip_mascot.dart';
 import 'package:breeze/data/media/media_storage_service.dart';
@@ -210,10 +209,10 @@ class DayHeroHeader extends ConsumerWidget {
                       ),
                     ),
                     Positioned(
-                      right: 8,
-                      bottom: 4,
+                      right: 10,
+                      bottom: 6,
                       child: PipMascot(
-                        size: 56,
+                        size: 60,
                         mood: pipMood,
                         reduceMotion: themeSettings.reduceMotion,
                         decorative: true,
@@ -246,43 +245,34 @@ class DayHeroHeader extends ConsumerWidget {
                     ),
                   ),
                   Positioned(
-                    left: 16,
-                    right: hasBanner ? 16 : 68,
-                    bottom: 14,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
+                    left: 18,
+                    right: hasBanner ? 18 : 74,
+                    bottom: 16,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        BreezeLogoMark(size: 38, mood: pipMood),
-                        const SizedBox(width: BreezeSpacing.md),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  DateKeyUtils.formatHeaderDate(activeDate),
-                                  maxLines: 1,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineSmall
-                                      ?.copyWith(color: titleColor),
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                metaLine,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelSmall
-                                    ?.copyWith(color: subtitleColor),
-                              ),
-                            ],
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            DateKeyUtils.formatHeaderDate(activeDate),
+                            maxLines: 1,
+                            style: Theme.of(context)
+                                .textTheme
+                                .headlineSmall
+                                ?.copyWith(color: titleColor),
                           ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          metaLine,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context)
+                              .textTheme
+                              .labelSmall
+                              ?.copyWith(color: subtitleColor),
                         ),
                       ],
                     ),

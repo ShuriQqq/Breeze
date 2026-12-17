@@ -6,7 +6,6 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:breeze/app.dart';
 import 'package:breeze/core/utils/date_key.dart';
-import 'package:breeze/core/widgets/breeze_logo_mark.dart';
 import 'package:breeze/data/db/breeze_database.dart';
 import 'package:breeze/data/media/media_storage_service.dart';
 import 'package:breeze/data/models/journal_models.dart';
@@ -276,7 +275,7 @@ void main() {
     await finishWidgetTest(tester);
   });
 
-  testWidgets('renders unified DayHeroHeader with BreezeLogoMark and cover banner',
+  testWidgets('renders unified DayHeroHeader with cover banner cleanly',
       (tester) async {
     final today = DateTime.now();
     final dayKey = DateKeyUtils.toDayKey(today);
@@ -296,7 +295,6 @@ void main() {
     await pumpForDb(tester, waitFor: find.text('Under the daily hero'));
 
     expect(find.byType(DayHeroHeader), findsOneWidget);
-    expect(find.byType(BreezeLogoMark), findsOneWidget);
     expect(find.byType(CustomScrollView), findsOneWidget);
     expect(
       find.descendant(
