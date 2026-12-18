@@ -44,6 +44,7 @@ class PipMascot extends StatefulWidget {
     this.animate = true,
     this.reduceMotion = false,
     this.decorative = false,
+    this.semanticLabel,
     this.onTap,
   });
 
@@ -53,6 +54,7 @@ class PipMascot extends StatefulWidget {
   final bool animate;
   final bool reduceMotion;
   final bool decorative;
+  final String? semanticLabel;
   final VoidCallback? onTap;
 
   @override
@@ -181,7 +183,7 @@ class _PipMascotState extends State<PipMascot> with TickerProviderStateMixin {
       return ExcludeSemantics(child: bird);
     }
     return Semantics(
-      label: 'Pip the wind bird',
+      label: widget.semanticLabel ?? 'Pip the wind bird',
       button: widget.interactive,
       child: bird,
     );

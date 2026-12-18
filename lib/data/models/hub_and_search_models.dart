@@ -133,3 +133,82 @@ class SearchFilter {
     );
   }
 }
+
+/// Filter criteria for the paginated vertical Timeline screen.
+@immutable
+class TimelineFilter {
+  const TimelineFilter({
+    this.onlyCovers = false,
+    this.onlyCompleted = false,
+    this.mood,
+    this.jumpYear,
+    this.jumpMonth,
+  });
+
+  final bool onlyCovers;
+  final bool onlyCompleted;
+  final WeatherMood? mood;
+  final int? jumpYear;
+  final int? jumpMonth;
+
+  bool get hasJumpMonth => jumpYear != null && jumpMonth != null;
+
+  bool get hasActiveFilters =>
+      onlyCovers || onlyCompleted || mood != null || hasJumpMonth;
+
+  /// Inclusive upper-bound `YYYY-MM-31` key when a jump month is active.
+  String? get maxDayKey {
+    if (!hasJumpMonth) return null;
+    final y = jumpYear!.toString().padLeft(4, '0');
+    final m = jumpMonth!.toString().padLeft(2, '0');
+    return '$y-$m-31';
+  }
+
+  TimelineFilter copyWith({
+    bool? onlyCovers,
+    bool? onlyCompleted,
+    WeatherMood? mood,
+    bool clearMood = false,
+    int? jumpYear,
+    int? jumpMonth,
+    bool clearJump = false,
+  }) {
+    return TimelineFilter(
+      onlyCovers: onlyCovers ?? this.onlyCovers,
+      onlyCompleted: onlyCompleted ?? this.onlyCompleted,
+      mood: clearMood ? null : (mood ?? this.mood),
+      jumpYear: clearJump ? null : (jumpYear ?? this.jumpYear),
+      jumpMonth: clearJump ? null : (jumpMonth ?? this.jumpMonth),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TimelineFilter &&
+          onlyCovers == other.onlyCovers &&
+          onlyCompleted == other.onlyCompleted &&
+          mood == other.mood &&
+          jumpYear == other.jumpYear &&
+          jumpMonth == other.jumpMonth;
+
+  @override
+  int get hashCode =>
+      Object.hash(onlyCovers, onlyCompleted, mood, jumpYear, jumpMonth);
+}
+
+/// Single paginated slice of logged days returned for [TimelineScreen].
+@immutable
+class TimelinePageResult {
+  const TimelinePageResult({
+    required this.items,
+    required this.hasMore,
+    required this.totalMatchingDays,
+    required this.earliestDayKey,
+  });
+
+  final List<DayPreview> items;
+  final bool hasMore;
+  final int totalMatchingDays;
+  final String? earliestDayKey;
+}

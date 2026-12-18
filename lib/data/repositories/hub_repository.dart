@@ -257,6 +257,67 @@ class HubRepository {
         .toList();
   }
 
+  /// Fetches a paginated slice of logged/completed days ordered newest-first
+  /// for the vertical Timeline screen.
+  Future<TimelinePageResult> getTimelinePage({
+    int limit = 30,
+    int offset = 0,
+    TimelineFilter filter = const TimelineFilter(),
+  }) async {
+    final whereClauses = <String>['(entry_count > 0 OR is_completed = 1)'];
+    final whereArgs = <Object?>[];
+
+    if (filter.onlyCovers) {
+      whereClauses.add("banner_path IS NOT NULL AND TRIM(banner_path) != ''");
+    }
+    if (filter.onlyCompleted) {
+      whereClauses.add('is_completed = 1');
+    }
+    if (filter.mood != null) {
+      whereClauses.add('mood = ?');
+      whereArgs.add(filter.mood!.storageKey);
+    }
+    final maxKey = filter.maxDayKey;
+    if (maxKey != null) {
+      whereClauses.add('day_key <= ?');
+      whereArgs.add(maxKey);
+    }
+
+    final whereSql = whereClauses.join(' AND ');
+
+    final rows = await _db.raw.rawQuery(
+      '''
+      SELECT day_key, mood, banner_path, is_completed, completed_at, entry_count, word_count, updated_at
+      FROM journal_days
+      WHERE $whereSql
+      ORDER BY day_key DESC
+      LIMIT ? OFFSET ?
+      ''',
+      [...whereArgs, limit + 1, offset],
+    );
+
+    final hasMore = rows.length > limit;
+    final pageRows = hasMore ? rows.sublist(0, limit) : rows;
+    final items = await _hydrateDayPreviews(pageRows);
+
+    final metaRows = await _db.raw.rawQuery(
+      '''
+      SELECT COUNT(*) AS total_cnt, MIN(day_key) AS earliest_key
+      FROM journal_days
+      WHERE $whereSql
+      ''',
+      whereArgs,
+    );
+    final meta = metaRows.first;
+
+    return TimelinePageResult(
+      items: items,
+      hasMore: hasMore,
+      totalMatchingDays: (meta['total_cnt'] as int?) ?? 0,
+      earliestDayKey: meta['earliest_key'] as String?,
+    );
+  }
+
   Future<List<DayPreview>> _hydrateDayPreviews(
     List<Map<String, Object?>> dayRows,
   ) async {

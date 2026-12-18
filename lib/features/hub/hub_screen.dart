@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:breeze/core/theme/breeze_motion.dart';
 import 'package:breeze/core/theme/breeze_palette.dart';
 import 'package:breeze/core/theme/breeze_tokens.dart';
 import 'package:breeze/core/utils/date_key.dart';
@@ -17,6 +18,7 @@ import 'package:breeze/features/hub/widgets/today_cta_card.dart';
 import 'package:breeze/features/search/search_screen.dart';
 import 'package:breeze/features/settings/settings_screen.dart';
 import 'package:breeze/features/stream/stream_screen.dart';
+import 'package:breeze/features/timeline/timeline_screen.dart';
 
 /// Expressive Today Hub showing Pip's greeting, Today postcard CTA,
 /// kinetic streaks, memories, and recent days.
@@ -41,6 +43,14 @@ class _HubScreenState extends ConsumerState<HubScreen> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => StreamScreen(initialDate: date),
+      ),
+    );
+  }
+
+  void _openTimeline() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const TimelineScreen(),
       ),
     );
   }
@@ -114,8 +124,30 @@ class _HubScreenState extends ConsumerState<HubScreen> {
                     child: Row(
                       children: [
                         if (isCompact) ...[
-                          BreezeLogoMark(size: 40, mood: pipMood),
-                          const SizedBox(width: BreezeSpacing.md),
+                          Tooltip(
+                            message: 'Open timeline',
+                            excludeFromSemantics: true,
+                            child: BreezePressable(
+                              reduceMotion: themeSettings.reduceMotion,
+                              isButton: true,
+                              semanticLabel: 'Open timeline',
+                              focusBorderRadius: BreezeRadii.medium,
+                              onTap: _openTimeline,
+                              child: SizedBox(
+                                width: 48,
+                                height: 48,
+                                child: Center(
+                                  child: ExcludeSemantics(
+                                    child: BreezeLogoMark(
+                                      size: 40,
+                                      mood: pipMood,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: BreezeSpacing.sm),
                         ],
                         Expanded(
                           child: Column(
@@ -230,25 +262,63 @@ class _HubScreenState extends ConsumerState<HubScreen> {
                         const SizedBox(height: BreezeSpacing.xl),
                         Row(
                           children: [
-                            Text(
-                              'Recent days',
-                              style: Theme.of(context).textTheme.titleMedium,
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      'Recent days',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium,
+                                    ),
+                                  ),
+                                  const SizedBox(width: BreezeSpacing.sm),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: BreezeSpacing.sm,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .surfaceContainerHigh,
+                                      borderRadius: BreezeRadii.fullPill,
+                                    ),
+                                    child: Text(
+                                      '${recentDays.length}',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelSmall,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                            const SizedBox(width: BreezeSpacing.sm),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: BreezeSpacing.sm,
-                                vertical: 2,
+                            TextButton(
+                              onPressed: _openTimeline,
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: BreezeSpacing.sm,
+                                  vertical: BreezeSpacing.xs,
+                                ),
+                                minimumSize: const Size(48, 36),
+                                tapTargetSize: MaterialTapTargetSize.padded,
                               ),
-                              decoration: BoxDecoration(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .surfaceContainerHigh,
-                                borderRadius: BreezeRadii.fullPill,
-                              ),
-                              child: Text(
-                                '${recentDays.length}',
-                                style: Theme.of(context).textTheme.labelSmall,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Text('Timeline'),
+                                  const SizedBox(width: 2),
+                                  Icon(
+                                    Symbols.chevron_right,
+                                    size: 16,
+                                    color:
+                                        Theme.of(context).colorScheme.primary,
+                                  ),
+                                ],
                               ),
                             ),
                           ],

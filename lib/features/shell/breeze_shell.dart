@@ -18,6 +18,7 @@ import 'package:breeze/features/hub/hub_screen.dart';
 import 'package:breeze/features/stats/stats_screen.dart';
 import 'package:breeze/features/stream/stream_screen.dart';
 import 'package:breeze/features/system/breeze_system_service.dart';
+import 'package:breeze/features/timeline/timeline_screen.dart';
 
 /// Root adaptive 3-tab app shell with a floating Material 3 Expressive pill
 /// dock on compact screens and an expressive Pip-perched navigation rail on
@@ -131,6 +132,16 @@ class _BreezeShellState extends ConsumerState<BreezeShell>
     });
   }
 
+  void _openTimeline() {
+    if (!mounted) return;
+    BreezeHaptics.lightTick();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const TimelineScreen(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final themeSettings = ref.watch(themeSettingsProvider);
@@ -203,6 +214,7 @@ class _BreezeShellState extends ConsumerState<BreezeShell>
                       selectedIndex: _selectedIndex,
                       onSelect: _selectTab,
                       onWriteTap: _openToday,
+                      onTimelineTap: _openTimeline,
                       reduceMotion: themeSettings.reduceMotion,
                     ),
                     Expanded(child: tabContent),
@@ -302,12 +314,14 @@ class _ExpressiveDesktopRail extends StatelessWidget {
     required this.selectedIndex,
     required this.onSelect,
     required this.onWriteTap,
+    required this.onTimelineTap,
     required this.reduceMotion,
   });
 
   final int selectedIndex;
   final ValueChanged<int> onSelect;
   final VoidCallback onWriteTap;
+  final VoidCallback onTimelineTap;
   final bool reduceMotion;
 
   @override
@@ -341,14 +355,20 @@ class _ExpressiveDesktopRail extends StatelessWidget {
         child: SingleChildScrollView(
           child: Column(
             children: [
-              PipMascot(
-                size: 50,
-                mood: switch (selectedIndex) {
-                  0 => PipMood.breezy,
-                  1 => PipMood.calm,
-                  _ => PipMood.happy,
-                },
-                reduceMotion: reduceMotion,
+              Tooltip(
+                message: 'Open timeline',
+                excludeFromSemantics: true,
+                child: PipMascot(
+                  size: 50,
+                  mood: switch (selectedIndex) {
+                    0 => PipMood.breezy,
+                    1 => PipMood.calm,
+                    _ => PipMood.happy,
+                  },
+                  reduceMotion: reduceMotion,
+                  semanticLabel: 'Open timeline',
+                  onTap: onTimelineTap,
+                ),
               ),
               const SizedBox(height: 2),
               Text(
