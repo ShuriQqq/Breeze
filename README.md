@@ -6,15 +6,9 @@ Breeze pairs zero-friction, chat-like thought capture with a local SQLite + FTS5
 
 ## Screenshots
 
-<p align="center">
-  <img src="docs/screenshots/hub.jpg" width="230" alt="Today Hub with streak card, Breeze Back, and Pip mascot" />
-  <img src="docs/screenshots/stream.jpg" width="230" alt="Today Stream with DayHeroHeader and expandable Moment Card" />
-  <img src="docs/screenshots/calendar.jpg" width="230" alt="Calendar view with weather mood indicators and day preview" />
-</p>
-<p align="center">
-  <img src="docs/screenshots/stats.jpg" width="230" alt="Stats view with writing-time rhythm and mood distribution" />
-  <img src="docs/screenshots/themes.jpg" width="230" alt="Settings appearance screen showing five curated color palettes" />
-</p>
+| Today Hub | Today Stream | Calendar |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/hub.jpg" width="240" alt="Today Hub with streak card, Breeze Back, and Pip mascot" /> | <img src="docs/screenshots/stream.jpg" width="240" alt="Today Stream with DayHeroHeader and expandable Moment Card" /> | <img src="docs/screenshots/calendar.jpg" width="240" alt="Calendar view with weather mood indicators and day preview" /> |
 
 ## Features
 
