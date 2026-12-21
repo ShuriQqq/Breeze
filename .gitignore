@@ -56,3 +56,16 @@ breeze_markdown_*.zip
 Thumbs.db
 desktop.ini
 *.tmp
+
+# Environment & signing secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+key.properties
+*.jks
+*.keystore
+google-services.json
+GoogleService-Info.plist
