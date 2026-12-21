@@ -58,6 +58,6 @@ flutter build windows --release
 ## License
 
 - **Code:** [MIT License](LICENSE)
-- **Bundled Fonts (`assets/fonts/`):** Licensed under the [SIL Open Font License, Version 1.1](https://scripts.sil.org/OFL):
+- **Bundled Fonts (`assets/fonts/`):** Licensed under the [SIL Open Font License, Version 1.1](assets/fonts/OFL.txt):
   - **Bricolage Grotesque** — Copyright 2022 The Bricolage Grotesque Project Authors (`https://github.com/ateliertriay/bricolage`)
   - **Hanken Grotesk** — Copyright 2021 The Hanken Grotesk Project Authors (`https://github.com/marcologous/hanken-grotesk`)
