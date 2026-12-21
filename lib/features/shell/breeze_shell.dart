@@ -154,10 +154,13 @@ class _BreezeShellState extends ConsumerState<BreezeShell>
 
     final stack = IndexedStack(
       index: _selectedIndex,
-      children: const [
-        HubScreen(),
-        CalendarScreen(),
-        StatsScreen(),
+      children: [
+        HubScreen(
+          onOpenStats: () => _selectTab(2),
+          onWriteTap: _openToday,
+        ),
+        const CalendarScreen(),
+        const StatsScreen(),
       ],
     );
 
@@ -201,6 +204,7 @@ class _BreezeShellState extends ConsumerState<BreezeShell>
                             selectedIndex: _selectedIndex,
                             onSelect: _selectTab,
                             onWriteTap: _openToday,
+                            showWriteButton: _selectedIndex != 0,
                             reduceMotion: themeSettings.reduceMotion,
                           ),
                         ),
@@ -232,12 +236,14 @@ class _CompactFloatingDock extends StatelessWidget {
     required this.onSelect,
     required this.onWriteTap,
     required this.reduceMotion,
+    this.showWriteButton = true,
   });
 
   final int selectedIndex;
   final ValueChanged<int> onSelect;
   final VoidCallback onWriteTap;
   final bool reduceMotion;
+  final bool showWriteButton;
 
   @override
   Widget build(BuildContext context) {
@@ -245,59 +251,66 @@ class _CompactFloatingDock extends StatelessWidget {
     final colors = BreezeColors.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Row(
-      children: [
-        Expanded(
-          child: Container(
-            height: 64,
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            decoration: BoxDecoration(
-              color: isDark
-                  ? scheme.surfaceContainerHigh
-                  : colors.bubbleSurface,
-              borderRadius: BreezeRadii.fullPill,
-              border: Border.all(
-                color: scheme.outlineVariant.withValues(
-                  alpha: isDark ? 0.6 : 0.72,
-                ),
-              ),
-              boxShadow: isDark
-                  ? null
-                  : [
-                      BoxShadow(
-                        color: colors.inkPrimary.withValues(alpha: 0.08),
-                        blurRadius: 20,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-            ),
-            child: Row(
-              children: [
-                _NavPillItem(
-                  icon: Symbols.home,
-                  label: 'Today',
-                  selected: selectedIndex == 0,
-                  reduceMotion: reduceMotion,
-                  onTap: () => onSelect(0),
-                ),
-                _NavPillItem(
-                  icon: Symbols.calendar_month,
-                  label: 'Calendar',
-                  selected: selectedIndex == 1,
-                  reduceMotion: reduceMotion,
-                  onTap: () => onSelect(1),
-                ),
-                _NavPillItem(
-                  icon: Symbols.bar_chart,
-                  label: 'Stats',
-                  selected: selectedIndex == 2,
-                  reduceMotion: reduceMotion,
-                  onTap: () => onSelect(2),
-                ),
-              ],
-            ),
+    final pill = Container(
+      height: 64,
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      decoration: BoxDecoration(
+        color: isDark ? scheme.surfaceContainerHigh : colors.bubbleSurface,
+        borderRadius: BreezeRadii.fullPill,
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(
+            alpha: isDark ? 0.6 : 0.72,
           ),
         ),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: colors.inkPrimary.withValues(alpha: 0.08),
+                  blurRadius: 20,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+      ),
+      child: Row(
+        children: [
+          _NavPillItem(
+            icon: Symbols.home,
+            label: 'Today',
+            selected: selectedIndex == 0,
+            reduceMotion: reduceMotion,
+            onTap: () => onSelect(0),
+          ),
+          _NavPillItem(
+            icon: Symbols.calendar_month,
+            label: 'Calendar',
+            selected: selectedIndex == 1,
+            reduceMotion: reduceMotion,
+            onTap: () => onSelect(1),
+          ),
+          _NavPillItem(
+            icon: Symbols.bar_chart,
+            label: 'Stats',
+            selected: selectedIndex == 2,
+            reduceMotion: reduceMotion,
+            onTap: () => onSelect(2),
+          ),
+        ],
+      ),
+    );
+
+    if (!showWriteButton) {
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 296),
+          child: pill,
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        Expanded(child: pill),
         const SizedBox(width: BreezeSpacing.sm),
         _WriteActionFab(
           onTap: onWriteTap,

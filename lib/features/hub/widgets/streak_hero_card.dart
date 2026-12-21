@@ -8,37 +8,41 @@ import 'package:breeze/core/theme/breeze_tokens.dart';
 import 'package:breeze/core/widgets/breeze_shape_widgets.dart';
 import 'package:breeze/data/models/hub_and_search_models.dart';
 
-/// Expressive streak card with M3E scalloped cookie badge, rolling tabular
-/// counter, and kinetic 7-day rhythm strip.
+/// Tall Bento streak card with M3E scalloped flame badge, best-streak pill,
+/// bold 46sp rolling numeral, "day streak" label, and active-days count.
 class StreakHeroCard extends StatelessWidget {
   const StreakHeroCard({
     super.key,
     required this.summary,
-    required this.onDayTap,
+    this.onDayTap,
+    this.onTap,
+    this.embedded = false,
+    this.reduceMotion = false,
   });
 
   final StreakSummary summary;
-  final void Function(DateTime date) onDayTap;
-
-  static const _weekdayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-  static const _weekdayFullNames = [
-    'Monday',
-    'Tuesday',
-    'Wednesday',
-    'Thursday',
-    'Friday',
-    'Saturday',
-    'Sunday',
-  ];
+  final void Function(DateTime date)? onDayTap;
+  final VoidCallback? onTap;
+  final bool embedded;
+  final bool reduceMotion;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final colors = BreezeColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final streak = summary.currentStreak;
+    final handleTap =
+        onTap ?? (onDayTap != null ? () => onDayTap!(DateTime.now()) : null);
+    final isNarrow = MediaQuery.sizeOf(context).width < 360;
+    final cellPadding = EdgeInsets.all(isNarrow ? 14 : 18);
 
-    return BreezeSurfaceCard(
-      borderRadius: BreezeRadii.heroCard,
+    final activeLabel = summary.totalActiveDays == 0
+        ? 'Start today'
+        : '${summary.totalActiveDays} active ${summary.totalActiveDays == 1 ? 'day' : 'days'}';
+
+    final content = Padding(
+      padding: cellPadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -48,7 +52,8 @@ class StreakHeroCard extends StatelessWidget {
                 startShape: MaterialShapes.circle,
                 endShape: MaterialShapes.cookie9Sided,
                 morphed: streak > 0,
-                size: 48,
+                size: isNarrow ? 38 : 42,
+                reduceMotion: reduceMotion,
                 color: colors.streakAccent.withValues(alpha: 0.16),
                 borderSide: BorderSide(
                   color: colors.streakAccent.withValues(alpha: 0.4),
@@ -58,172 +63,167 @@ class StreakHeroCard extends StatelessWidget {
                   Symbols.local_fire_department,
                   color: colors.streakAccent,
                   fill: streak > 0 ? 1 : 0,
-                  size: 24,
+                  size: isNarrow ? 19 : 21,
                 ),
               ),
-              const SizedBox(width: BreezeSpacing.md),
+              const SizedBox(width: BreezeSpacing.sm),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: BreezeRollingNumber(
-                              value: streak,
-                              formatter: (v) =>
-                                  v == 1 ? '1 day streak' : '$v day streak',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleLarge
-                                  ?.merge(BreezeTheme.tabularStyle),
-                            ),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerHigh,
+                        borderRadius: BreezeRadii.fullPill,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Symbols.emoji_events,
+                            size: 13,
+                            color: colors.streakAccent,
                           ),
-                        ),
-                        const SizedBox(width: BreezeSpacing.sm),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
+                          const SizedBox(width: 3),
+                          Text(
+                            'Best ${summary.longestStreak}',
+                            maxLines: 1,
+                            softWrap: false,
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelSmall
+                                ?.copyWith(color: colors.inkPrimary),
                           ),
-                          decoration: BoxDecoration(
-                            color: scheme.surfaceContainerHigh,
-                            borderRadius: BreezeRadii.fullPill,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Symbols.emoji_events,
-                                size: 14,
-                                color: colors.streakAccent,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                'Best ${summary.longestStreak}',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelSmall
-                                    ?.copyWith(color: colors.inkPrimary),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      summary.totalActiveDays == 0
-                          ? 'Start your rhythm today'
-                          : '${summary.totalActiveDays} active ${summary.totalActiveDays == 1 ? 'day' : 'days'}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodySmall
-                          ?.copyWith(color: colors.inkMuted),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: BreezeSpacing.lg),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: List.generate(summary.weekDays.length, (i) {
-              final item = summary.weekDays[i];
-              final label = _weekdayLabels[i];
-
-              final Color bg;
-              final Color fg;
-              final Border? border;
-
-              if (item.isCompleted) {
-                bg = colors.streakAccent;
-                fg = colors.onStreakAccent;
-                border = null;
-              } else if (item.hasEntries) {
-                bg = scheme.primaryContainer;
-                fg = scheme.onPrimaryContainer;
-                border = item.isToday
-                    ? Border.all(color: scheme.primary, width: 1.6)
-                    : null;
-              } else if (item.isToday) {
-                bg = scheme.surfaceContainer;
-                fg = colors.inkPrimary;
-                border = Border.all(color: scheme.primary, width: 1.6);
-              } else {
-                bg = scheme.surfaceContainerLow;
-                fg = colors.inkMuted;
-                border = null;
-              }
-
-              final statusLabel = item.isCompleted
-                  ? 'completed'
-                  : (item.hasEntries
-                      ? 'has entries'
-                      : (item.isToday ? 'today, not started' : 'no entries'));
-              return Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(right: i == 6 ? 0 : 6),
-                  child: BreezePressable(
-                    isButton: true,
-                    semanticLabel: '${_weekdayFullNames[i]}, $statusLabel',
-                    onTap: () => onDayTap(item.date),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 48),
-                      child: AnimatedContainer(
-                        duration: BreezeMotion.stateDuration,
-                        curve: BreezeMotion.enterCurve,
-                        padding: const EdgeInsets.symmetric(vertical: 9),
-                        decoration: BoxDecoration(
-                          color: bg,
-                          borderRadius: item.isCompleted
-                              ? BreezeRadii.fullPill
-                              : BreezeRadii.innerTile,
-                          border: border,
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            ExcludeSemantics(
-                              child: Text(
-                                label,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelSmall
-                                    ?.copyWith(
-                                      color: fg,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Icon(
-                              item.isCompleted
-                                  ? Symbols.check
-                                  : (item.hasEntries
-                                      ? Symbols.circle
-                                      : Symbols.remove),
-                              size: item.isCompleted ? 14 : 10,
-                              fill: item.hasEntries ? 1 : 0,
-                              color: fg,
-                            ),
-                          ],
-                        ),
-                      ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              BreezeRollingNumber(
+                value: streak,
+                formatter: (v) => '$v',
+                style: Theme.of(context)
+                    .textTheme
+                    .displayLarge
+                    ?.copyWith(
+                      fontSize: 48,
+                      height: 0.94,
+                      letterSpacing: -1.4,
+                    )
+                    .merge(BreezeTheme.tabularStyle),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'day streak',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: colors.inkPrimary,
+                      height: 1.15,
                     ),
-                  ),
-                ),
-              );
-            }),
+              ),
+            ],
+          ),
+          const Spacer(),
+          const SizedBox(height: BreezeSpacing.md),
+          Text(
+            activeLabel,
+            maxLines: 2,
+            style: Theme.of(context)
+                .textTheme
+                .bodySmall
+                ?.copyWith(color: colors.inkMuted),
           ),
         ],
+      ),
+    );
+
+    if (embedded) {
+      return _EmbeddedCellSurface(
+        onTap: handleTap,
+        reduceMotion: reduceMotion,
+        semanticLabel: streak == 1
+            ? '1 day streak, $activeLabel. Open stats.'
+            : '$streak day streak, $activeLabel. Open stats.',
+        child: content,
+      );
+    }
+
+    return BreezeSurfaceCard(
+      padding: EdgeInsets.zero,
+      borderRadius: BreezeRadii.card,
+      borderColor: scheme.outlineVariant.withValues(alpha: isDark ? 0.5 : 0.62),
+      onTap: handleTap,
+      child: content,
+    );
+  }
+}
+
+class _EmbeddedCellSurface extends StatefulWidget {
+  const _EmbeddedCellSurface({
+    required this.child,
+    this.onTap,
+    this.semanticLabel,
+    this.reduceMotion = false,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final String? semanticLabel;
+  final bool reduceMotion;
+
+  @override
+  State<_EmbeddedCellSurface> createState() => _EmbeddedCellSurfaceState();
+}
+
+class _EmbeddedCellSurfaceState extends State<_EmbeddedCellSurface> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final colors = BreezeColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = _hovered
+        ? Color.lerp(colors.bubbleSurface, scheme.primary, isDark ? 0.07 : 0.04)!
+        : Colors.transparent;
+
+    final body = AnimatedContainer(
+      duration: BreezeMotion.microDuration,
+      color: bg,
+      child: widget.child,
+    );
+
+    if (widget.onTap == null) return body;
+
+    return MergeSemantics(
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: BreezePressable(
+          isButton: true,
+          pressedScale: 0.985,
+          reduceMotion: widget.reduceMotion,
+          semanticLabel: widget.semanticLabel,
+          focusBorderRadius: BorderRadius.zero,
+          onTap: widget.onTap,
+          child: body,
+        ),
       ),
     );
   }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -20,23 +21,86 @@ import 'package:breeze/features/settings/settings_screen.dart';
 import 'package:breeze/features/stream/stream_screen.dart';
 import 'package:breeze/features/timeline/timeline_screen.dart';
 
-/// Expressive Today Hub showing Pip's greeting, Today postcard CTA,
-/// kinetic streaks, memories, and recent days.
+/// Time-of-day greeting for the Today Hub header, including special moments
+/// like midnight, late night, early morning, and quiet night.
+String greetingForTime(DateTime now) {
+  final hour = now.hour;
+  if (hour == 0) return 'Midnight breeze';
+  if (hour < 5) return 'Late night';
+  if (hour < 7) return 'Early bird';
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  if (hour < 21) return 'Good evening';
+  return 'Quiet night';
+}
+
+/// Expressive Today Hub arranged in a Bento grid: tall Today postcard
+/// over an equal-height 50/50 row (tall Streak card on left, Breeze Back +
+/// Write tiles stacked on right), with recent days below.
 class HubScreen extends ConsumerStatefulWidget {
-  const HubScreen({super.key});
+  const HubScreen({
+    super.key,
+    this.onOpenStats,
+    this.onWriteTap,
+  });
+
+  /// Optional callback fired when the Streak card is tapped.
+  final VoidCallback? onOpenStats;
+
+  /// Optional callback fired when the Bento Write tile is tapped.
+  final VoidCallback? onWriteTap;
 
   @override
   ConsumerState<HubScreen> createState() => _HubScreenState();
 }
 
-class _HubScreenState extends ConsumerState<HubScreen> {
+class _HubScreenState extends ConsumerState<HubScreen>
+    with WidgetsBindingObserver {
   String? _lastRandomDayKey;
+  late String _activeDayKey;
+  Timer? _midnightTimer;
 
-  String _greetingFor(DateTime now) {
-    final hour = now.hour;
-    if (hour < 12) return 'Good morning';
-    if (hour < 17) return 'Good afternoon';
-    return 'Good evening';
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _activeDayKey = DateKeyUtils.toDayKey(DateTime.now());
+    _scheduleMidnightRefresh();
+  }
+
+  @override
+  void dispose() {
+    _midnightTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _checkDayRollover();
+      _scheduleMidnightRefresh();
+    }
+  }
+
+  void _scheduleMidnightRefresh() {
+    _midnightTimer?.cancel();
+    final now = DateTime.now();
+    final nextMidnight = DateTime(now.year, now.month, now.day + 1);
+    final delay = nextMidnight.difference(now) + const Duration(seconds: 1);
+    _midnightTimer = Timer(delay, () {
+      if (!mounted) return;
+      _checkDayRollover();
+      _scheduleMidnightRefresh();
+    });
+  }
+
+  void _checkDayRollover() {
+    final latestKey = DateKeyUtils.toDayKey(DateTime.now());
+    if (latestKey == _activeDayKey) return;
+    setState(() => _activeDayKey = latestKey);
+    ref.invalidate(streakSummaryProvider);
+    ref.invalidate(onThisDayProvider);
   }
 
   void _openDay(DateTime date) {
@@ -69,8 +133,9 @@ class _HubScreenState extends ConsumerState<HubScreen> {
     final now = DateTime.now();
     final todayKey = DateKeyUtils.toDayKey(now);
     final colors = BreezeColors.of(context);
+    final scheme = Theme.of(context).colorScheme;
     final isCompact = BreezeLayout.isCompact(context);
-    final bottomPad = isCompact ? 112.0 : 40.0;
+    final bottomPad = isCompact ? 116.0 : 40.0;
 
     final streakAsync = ref.watch(streakSummaryProvider);
     final todayDayAsync = ref.watch(dayStreamProvider(todayKey));
@@ -100,10 +165,10 @@ class _HubScreenState extends ConsumerState<HubScreen> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final useBentoRow = constraints.maxWidth >= 780;
         final horizontalPad = constraints.maxWidth >= 600
             ? BreezeSpacing.xl
             : BreezeSpacing.lg;
+        final isNarrow = constraints.maxWidth < 360;
 
         return Align(
           alignment: Alignment.topCenter,
@@ -118,7 +183,7 @@ class _HubScreenState extends ConsumerState<HubScreen> {
                     padding: EdgeInsets.fromLTRB(
                       horizontalPad,
                       BreezeSpacing.md,
-                      horizontalPad - 6,
+                      horizontalPad - 3,
                       BreezeSpacing.sm,
                     ),
                     child: Row(
@@ -139,7 +204,7 @@ class _HubScreenState extends ConsumerState<HubScreen> {
                                 child: Center(
                                   child: ExcludeSemantics(
                                     child: BreezeLogoMark(
-                                      size: 40,
+                                      size: isNarrow ? 36 : 40,
                                       mood: pipMood,
                                     ),
                                   ),
@@ -157,11 +222,12 @@ class _HubScreenState extends ConsumerState<HubScreen> {
                                 fit: BoxFit.scaleDown,
                                 alignment: Alignment.centerLeft,
                                 child: Text(
-                                  _greetingFor(now),
+                                  greetingForTime(now),
                                   maxLines: 1,
                                   softWrap: false,
-                                  style:
-                                      Theme.of(context).textTheme.headlineSmall,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineSmall,
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -177,6 +243,7 @@ class _HubScreenState extends ConsumerState<HubScreen> {
                             ],
                           ),
                         ),
+                        const SizedBox(width: BreezeSpacing.md),
                         _HeaderUtilityButton(
                           tooltip: 'Search entries',
                           icon: Symbols.search,
@@ -221,41 +288,64 @@ class _HubScreenState extends ConsumerState<HubScreen> {
                         reduceMotion: themeSettings.reduceMotion,
                         onTap: () => _openDay(now),
                       ),
-                      const SizedBox(height: BreezeSpacing.lg),
-                      if (useBentoRow)
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              flex: 6,
-                              child: StreakHeroCard(
-                                summary: streak,
-                                onDayTap: _openDay,
+                      const SizedBox(height: BreezeSpacing.md),
+                      IntrinsicHeight(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: isNarrow ? 216 : 232,
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(
+                                child: StreakHeroCard(
+                                  summary: streak,
+                                  reduceMotion: themeSettings.reduceMotion,
+                                  onTap: widget.onOpenStats ??
+                                      () => _openDay(now),
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: BreezeSpacing.lg),
-                            Expanded(
-                              flex: 5,
-                              child: MemoryCardsSection(
-                                onThisDay: onThisDay,
-                                hasPastDays: hasPastDays,
-                                onOpenDay: _openDay,
-                                onBreezeBackTap: _breezeBack,
+                              const SizedBox(width: BreezeSpacing.md),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Expanded(
+                                      flex: 58,
+                                      child: BreezeBackGridCell(
+                                        hasPastDays: hasPastDays,
+                                        reduceMotion:
+                                            themeSettings.reduceMotion,
+                                        onTap: _breezeBack,
+                                      ),
+                                    ),
+                                    const SizedBox(height: BreezeSpacing.md),
+                                    Expanded(
+                                      flex: 42,
+                                      child: _BentoWriteTile(
+                                        reduceMotion:
+                                            themeSettings.reduceMotion,
+                                        onTap: widget.onWriteTap ??
+                                            () => _openDay(now),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
-                        )
-                      else ...[
-                        StreakHeroCard(
-                          summary: streak,
-                          onDayTap: _openDay,
+                            ],
+                          ),
                         ),
+                      ),
+                      for (final memory in onThisDay) ...[
                         const SizedBox(height: BreezeSpacing.md),
-                        MemoryCardsSection(
-                          onThisDay: onThisDay,
-                          hasPastDays: hasPastDays,
-                          onOpenDay: _openDay,
-                          onBreezeBackTap: _breezeBack,
+                        OnThisDayGridRow(
+                          memory: memory,
+                          yearsAgo: now.year -
+                              DateKeyUtils.parseDayKey(memory.day.dayKey).year,
+                          onTap: () => _openDay(
+                            DateKeyUtils.parseDayKey(memory.day.dayKey),
+                          ),
                         ),
                       ],
                       if (recentDays.isNotEmpty) ...[
@@ -282,9 +372,7 @@ class _HubScreenState extends ConsumerState<HubScreen> {
                                       vertical: 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .surfaceContainerHigh,
+                                      color: scheme.surfaceContainerHigh,
                                       borderRadius: BreezeRadii.fullPill,
                                     ),
                                     child: Text(
@@ -315,8 +403,7 @@ class _HubScreenState extends ConsumerState<HubScreen> {
                                   Icon(
                                     Symbols.chevron_right,
                                     size: 16,
-                                    color:
-                                        Theme.of(context).colorScheme.primary,
+                                    color: scheme.primary,
                                   ),
                                 ],
                               ),
@@ -346,6 +433,92 @@ class _HubScreenState extends ConsumerState<HubScreen> {
   }
 }
 
+class _BentoWriteTile extends StatefulWidget {
+  const _BentoWriteTile({
+    required this.onTap,
+    this.reduceMotion = false,
+  });
+
+  final VoidCallback onTap;
+  final bool reduceMotion;
+
+  @override
+  State<_BentoWriteTile> createState() => _BentoWriteTileState();
+}
+
+class _BentoWriteTileState extends State<_BentoWriteTile> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final baseColor = scheme.primary;
+    final hoverColor = Color.lerp(
+      baseColor,
+      scheme.onPrimary,
+      isDark ? 0.1 : 0.08,
+    )!;
+
+    return MergeSemantics(
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: BreezePressable(
+          reduceMotion: widget.reduceMotion,
+          isButton: true,
+          semanticLabel: 'Write today',
+          focusBorderRadius: BreezeRadii.card,
+          onTap: widget.onTap,
+          child: AnimatedContainer(
+            duration: BreezeMotion.microDuration,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(
+              color: _hovered ? hoverColor : baseColor,
+              borderRadius: BreezeRadii.card,
+              boxShadow: isDark
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: scheme.primary.withValues(alpha: 0.24),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+            ),
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Symbols.edit_square,
+                      color: scheme.onPrimary,
+                      size: 22,
+                    ),
+                    const SizedBox(width: BreezeSpacing.sm),
+                    Text(
+                      'Write',
+                      maxLines: 1,
+                      softWrap: false,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: scheme.onPrimary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _HeaderUtilityButton extends StatelessWidget {
   const _HeaderUtilityButton({
     required this.tooltip,
@@ -363,20 +536,35 @@ class _HeaderUtilityButton extends StatelessWidget {
     final colors = BreezeColors.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark
-            ? scheme.surfaceContainerLow
-            : colors.bubbleSurface.withValues(alpha: 0.85),
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.55),
-        ),
-      ),
-      child: IconButton(
-        tooltip: tooltip,
-        onPressed: onTap,
-        icon: Icon(icon, color: colors.inkPrimary, size: 21),
+    return SizedBox(
+      width: 48,
+      height: 48,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          IgnorePointer(
+            child: Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: isDark
+                    ? scheme.surfaceContainerLow
+                    : colors.bubbleSurface.withValues(alpha: 0.85),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: scheme.outlineVariant.withValues(alpha: 0.55),
+                ),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: tooltip,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+            onPressed: onTap,
+            icon: Icon(icon, color: colors.inkPrimary, size: 20),
+          ),
+        ],
       ),
     );
   }

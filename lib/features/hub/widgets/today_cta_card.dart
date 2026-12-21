@@ -20,6 +20,7 @@ class TodayCtaCard extends StatelessWidget {
     required this.mediaStorage,
     required this.onTap,
     this.reduceMotion = false,
+    this.embedded = false,
   });
 
   final DateTime today;
@@ -28,6 +29,7 @@ class TodayCtaCard extends StatelessWidget {
   final MediaStorageService? mediaStorage;
   final VoidCallback onTap;
   final bool reduceMotion;
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
@@ -79,39 +81,48 @@ class TodayCtaCard extends StatelessWidget {
             ? colors.inkMuted
             : scheme.onPrimaryContainer.withValues(alpha: 0.82));
 
+    final borderRadius = embedded
+        ? const BorderRadius.vertical(top: Radius.circular(BreezeRadii.lg))
+        : BreezeRadii.card;
+    final borderColor = isCompleted && !hasBanner
+        ? colors.streakAccent.withValues(alpha: 0.45)
+        : scheme.outlineVariant.withValues(alpha: isDark ? 0.5 : 0.62);
+
     return MergeSemantics(
       child: BreezePressable(
         reduceMotion: reduceMotion,
         isButton: true,
-        focusBorderRadius: BreezeRadii.heroCard,
+        pressedScale: embedded ? 0.99 : 0.97,
+        focusBorderRadius: borderRadius,
         onTap: onTap,
         child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BreezeRadii.heroCard,
-          color: isCompleted && !hasBanner
-              ? colors.streakAccent.withValues(alpha: isDark ? 0.18 : 0.13)
-              : null,
-          gradient: hasBanner || isCompleted
-              ? null
-              : LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    scheme.primaryContainer,
-                    Color.lerp(
-                      scheme.primaryContainer,
-                      scheme.tertiaryContainer,
-                      0.55,
-                    )!,
-                  ],
-                ),
-          border: Border.all(
+          decoration: BoxDecoration(
+            borderRadius: embedded ? null : BreezeRadii.card,
             color: isCompleted && !hasBanner
-                ? colors.streakAccent.withValues(alpha: 0.45)
-                : scheme.outlineVariant.withValues(alpha: isDark ? 0.4 : 0.45),
+                ? colors.streakAccent.withValues(alpha: isDark ? 0.18 : 0.13)
+                : null,
+            gradient: hasBanner || isCompleted
+                ? null
+                : LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      scheme.primaryContainer,
+                      Color.lerp(
+                        scheme.primaryContainer,
+                        scheme.tertiaryContainer,
+                        0.55,
+                      )!,
+                    ],
+                  ),
           ),
-        ),
-        clipBehavior: Clip.antiAlias,
+          foregroundDecoration: embedded
+              ? null
+              : BoxDecoration(
+                  borderRadius: BreezeRadii.card,
+                  border: Border.all(color: borderColor),
+                ),
+          clipBehavior: Clip.antiAlias,
         child: Stack(
           children: [
             if (hasBanner)
@@ -150,11 +161,14 @@ class TodayCtaCard extends StatelessWidget {
                   ),
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 228),
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
                   Row(
                     children: [
                       Flexible(
@@ -272,6 +286,7 @@ class TodayCtaCard extends StatelessWidget {
                     ],
                   ),
                 ],
+              ),
               ),
             ),
           ],
