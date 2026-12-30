@@ -14,7 +14,7 @@ class BreezeZipExporter {
   }) : _db = database;
 
   static const int currentSchemaVersion = 1;
-  static const String appVersion = '1.0.0';
+  static const String appVersion = '1.0.1';
 
   final BreezeDatabase _db;
   final MediaStorageService? mediaStorage;
