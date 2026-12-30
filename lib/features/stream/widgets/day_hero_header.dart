@@ -46,9 +46,12 @@ class DayHeroHeader extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final themeSettings = ref.watch(themeSettingsProvider);
     final bannerPath = day?.bannerPath;
-    final bannerFile =
-        bannerPath == null ? null : mediaStorage?.resolveFile(bannerPath);
-    final hasBanner = bannerFile != null && bannerFile.existsSync();
+    final hasBanner = bannerPath != null &&
+        (mediaStorage?.fileExistsCached(bannerPath) ?? false);
+    final bannerFile = hasBanner ? mediaStorage!.resolveFile(bannerPath) : null;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final bannerCachePx = (screenWidth.clamp(320.0, 1080.0) * dpr).round();
     final isCompleted = day?.isCompleted ?? false;
     final mood = day?.mood;
 
@@ -191,10 +194,11 @@ class DayHeroHeader extends ConsumerWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  if (hasBanner)
+                  if (hasBanner && bannerFile != null)
                     Image.file(
                       bannerFile,
                       fit: BoxFit.cover,
+                      cacheWidth: bannerCachePx,
                       errorBuilder: (_, _, _) => const SizedBox.shrink(),
                     )
                   else ...[

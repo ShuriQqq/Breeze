@@ -31,6 +31,8 @@ class TodayCtaCard extends StatelessWidget {
   final bool reduceMotion;
   final bool embedded;
 
+  static final RegExp _whitespaceRegExp = RegExp(r'\s+');
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -39,9 +41,11 @@ class TodayCtaCard extends StatelessWidget {
     final isCompleted = day?.isCompleted ?? false;
     final hasEntries = entries.isNotEmpty;
     final bannerPath = day?.bannerPath;
-    final bannerFile =
-        bannerPath == null ? null : mediaStorage?.resolveFile(bannerPath);
-    final hasBanner = bannerFile != null && bannerFile.existsSync();
+    final hasBanner = bannerPath != null &&
+        (mediaStorage?.fileExistsCached(bannerPath) ?? false);
+    final bannerFile = hasBanner ? mediaStorage!.resolveFile(bannerPath) : null;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final bannerCachePx = (MediaQuery.sizeOf(context).width.clamp(320.0, 960.0) * dpr).round();
 
     final String title;
     final String subtitle;
@@ -55,7 +59,7 @@ class TodayCtaCard extends StatelessWidget {
     } else if (hasEntries) {
       final latest = entries.last;
       final preview = latest.body.trim().isNotEmpty
-          ? latest.body.trim().replaceAll(RegExp(r'\s+'), ' ')
+          ? latest.body.trim().replaceAll(_whitespaceRegExp, ' ')
           : '${latest.media.length} photo attached';
       title =
           'Continue · ${entries.length} ${entries.length == 1 ? 'thought' : 'thoughts'}';
@@ -125,11 +129,12 @@ class TodayCtaCard extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
         child: Stack(
           children: [
-            if (hasBanner)
+            if (hasBanner && bannerFile != null)
               Positioned.fill(
                 child: Image.file(
                   bannerFile,
                   fit: BoxFit.cover,
+                  cacheWidth: bannerCachePx,
                   errorBuilder: (_, _, _) => const SizedBox.shrink(),
                 ),
               )

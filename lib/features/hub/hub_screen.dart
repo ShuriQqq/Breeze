@@ -60,6 +60,8 @@ class _HubScreenState extends ConsumerState<HubScreen>
   late String _activeDayKey;
   Timer? _midnightTimer;
 
+  static final DateFormat _headerDateFmt = DateFormat('EEE, MMMM d');
+
   @override
   void initState() {
     super.initState();
@@ -232,7 +234,7 @@ class _HubScreenState extends ConsumerState<HubScreen>
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                DateFormat('EEE, MMMM d').format(now),
+                                _headerDateFmt.format(now),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: Theme.of(context)

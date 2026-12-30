@@ -19,8 +19,24 @@ class MediaStorageService {
   final Directory _baseDir;
   final ImagePicker _picker;
   final Uuid _uuid;
+  final Map<String, bool> _existsCache = <String, bool>{};
 
   String get basePath => _baseDir.path;
+
+  /// Cached existence check for stored media paths so widgets avoid repeated
+  /// synchronous `stat()` syscalls during scroll and hover rebuilds.
+  bool fileExistsCached(String relativePath) {
+    final cached = _existsCache[relativePath];
+    if (cached != null) return cached;
+    try {
+      final exists = resolveFile(relativePath).existsSync();
+      _existsCache[relativePath] = exists;
+      return exists;
+    } catch (_) {
+      _existsCache[relativePath] = false;
+      return false;
+    }
+  }
 
   /// Picks an image from [source], optionally crops it on mobile, compresses
   /// to max 1920px @ JPEG 85, and stores it under `media/YYYY/MM/<uuid>.jpg`.
@@ -152,6 +168,7 @@ class MediaStorageService {
     await targetFile.parent.create(recursive: true);
     await sourceFile.copy(targetFile.path);
     final sizeBytes = await targetFile.length();
+    _existsCache[relativePath] = true;
 
     return StagedPhoto(
       relativePath: relativePath,
@@ -175,6 +192,7 @@ class MediaStorageService {
   /// Deletes local media files for [relativePaths], ignoring missing files.
   Future<void> deleteRelativePaths(Iterable<String> relativePaths) async {
     for (final rel in relativePaths) {
+      _existsCache.remove(rel);
       try {
         final file = resolveFile(rel);
         if (await file.exists()) {

@@ -29,6 +29,8 @@ class BreezePolygonBorder extends OutlinedBorder {
   final double morphProgress;
   final int rotationDegrees;
 
+  static final Map<(RoundedPolygon, int), Path> _normalizedPathCache = {};
+
   Path _buildPath(Rect rect) {
     final basePath = morph != null
         ? morph!.toPath(
@@ -37,7 +39,10 @@ class BreezePolygonBorder extends OutlinedBorder {
             rotationPivotX: 0.5,
             rotationPivotY: 0.5,
           )
-        : polygon!.toPath(startAngle: rotationDegrees);
+        : _normalizedPathCache.putIfAbsent(
+            (polygon!, rotationDegrees),
+            () => polygon!.toPath(startAngle: rotationDegrees),
+          );
     return scaleNormalizedPathToRect(basePath, rect);
   }
 

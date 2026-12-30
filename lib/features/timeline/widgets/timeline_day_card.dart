@@ -21,11 +21,13 @@ class TimelineMonthDivider extends StatelessWidget {
   final DateTime date;
   final bool isFirst;
 
+  static final DateFormat _monthYearFormat = DateFormat('MMMM yyyy');
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final colors = BreezeColors.of(context);
-    final label = DateFormat('MMMM yyyy').format(date);
+    final label = _monthYearFormat.format(date);
 
     return Semantics(
       header: true,
@@ -243,10 +245,10 @@ class _TimelinePostcardState extends State<_TimelinePostcard> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final day = widget.preview.day;
     final bannerPath = day.bannerPath;
-    final bannerFile = bannerPath == null
-        ? null
-        : widget.mediaStorage?.resolveFile(bannerPath);
-    final hasBanner = bannerFile != null && bannerFile.existsSync();
+    final hasBanner = bannerPath != null &&
+        (widget.mediaStorage?.fileExistsCached(bannerPath) ?? false);
+    final bannerFile =
+        hasBanner ? widget.mediaStorage!.resolveFile(bannerPath) : null;
 
     final momentCount = widget.preview.momentCount;
     final entryCount = day.entryCount;
@@ -311,7 +313,7 @@ class _TimelinePostcardState extends State<_TimelinePostcard> {
             clipBehavior: Clip.antiAlias,
             child: Stack(
               children: [
-                if (hasBanner)
+                if (hasBanner && bannerFile != null)
                   Positioned.fill(
                     child: Image.file(
                       bannerFile,

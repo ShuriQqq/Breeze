@@ -152,22 +152,25 @@ class SearchRepository {
       case SearchTimeRange.thisMonth:
         final ym =
             '${refNow.year.toString().padLeft(4, '0')}-${refNow.month.toString().padLeft(2, '0')}';
-        whereClauses.add('e.day_key LIKE ?');
-        args.add('$ym-%');
+        whereClauses.add('e.day_key >= ? AND e.day_key <= ?');
+        args.add('$ym-01');
+        args.add('$ym-31');
       case SearchTimeRange.last3Months:
         final start = DateTime(refNow.year, refNow.month - 2, 1);
         whereClauses.add('e.day_key >= ?');
         args.add(DateKeyUtils.toDayKey(start));
       case SearchTimeRange.thisYear:
         final y = refNow.year.toString().padLeft(4, '0');
-        whereClauses.add('e.day_key LIKE ?');
-        args.add('$y-%');
+        whereClauses.add('e.day_key >= ? AND e.day_key <= ?');
+        args.add('$y-01-01');
+        args.add('$y-12-31');
       case SearchTimeRange.customMonth:
         final y = (filter.customYear ?? refNow.year).toString().padLeft(4, '0');
         final m =
             (filter.customMonth ?? refNow.month).toString().padLeft(2, '0');
-        whereClauses.add('e.day_key LIKE ?');
-        args.add('$y-$m-%');
+        whereClauses.add('e.day_key >= ? AND e.day_key <= ?');
+        args.add('$y-$m-01');
+        args.add('$y-$m-31');
     }
   }
 }

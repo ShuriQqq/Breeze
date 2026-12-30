@@ -166,13 +166,16 @@ abstract final class JournalQueryHelper {
         .toList(growable: false);
   }
 
+  static final RegExp _queryWhitespaceRegExp = RegExp(r'\s+');
+  static final RegExp _nonWordRegExp = RegExp(r'[^\p{L}\p{N}_]', unicode: true);
+
   /// Tokenizes arbitrary search text into safe alphanumeric words for FTS5/FTS4.
   static List<String> tokenizeQuery(String rawQuery) {
     final cleaned = rawQuery.trim();
     if (cleaned.isEmpty) return const [];
     return cleaned
-        .split(RegExp(r'\s+'))
-        .map((t) => t.replaceAll(RegExp(r'[^\p{L}\p{N}_]', unicode: true), ''))
+        .split(_queryWhitespaceRegExp)
+        .map((t) => t.replaceAll(_nonWordRegExp, ''))
         .where((t) => t.isNotEmpty)
         .toList();
   }

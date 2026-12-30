@@ -62,12 +62,12 @@ class _PhotoTile extends StatelessWidget {
     final colors = BreezeColors.of(context);
     final scheme = Theme.of(context).colorScheme;
     final file = mediaStorage?.resolveFile(item.relativePath);
-    final exists = file != null && file.existsSync();
+    final dpr = MediaQuery.devicePixelRatioOf(context);
 
-    if (!exists) {
+    Widget buildMissing({required double width, required double height}) {
       return Container(
-        height: 96,
-        width: isSingle ? 240 : 148,
+        height: height,
+        width: width,
         decoration: BoxDecoration(
           color: scheme.surfaceContainerHigh,
           borderRadius: BorderRadius.circular(14),
@@ -77,17 +77,23 @@ class _PhotoTile extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Symbols.broken_image, color: colors.inkMuted, size: 18),
-            const SizedBox(width: 6),
-            Text(
-              'Photo missing',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: colors.inkMuted),
-            ),
+            if (isSingle) ...[
+              const SizedBox(width: 6),
+              Text(
+                'Photo missing',
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: colors.inkMuted),
+              ),
+            ],
           ],
         ),
       );
+    }
+
+    if (file == null) {
+      return buildMissing(width: isSingle ? 240 : 148, height: isSingle ? 96 : 148);
     }
 
     final imageChild = ClipRRect(
@@ -101,13 +107,9 @@ class _PhotoTile extends StatelessWidget {
               child: Image.file(
                 file,
                 fit: BoxFit.contain,
-                errorBuilder: (_, _, _) => Container(
-                  width: 240,
-                  height: 120,
-                  color: scheme.surfaceContainerHigh,
-                  alignment: Alignment.center,
-                  child: Icon(Symbols.broken_image, color: colors.inkMuted),
-                ),
+                cacheWidth: (440 * dpr).round(),
+                errorBuilder: (_, _, _) =>
+                    buildMissing(width: 240, height: 120),
               ),
             )
           : SizedBox(
@@ -116,11 +118,9 @@ class _PhotoTile extends StatelessWidget {
               child: Image.file(
                 file,
                 fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Container(
-                  color: scheme.surfaceContainerHigh,
-                  alignment: Alignment.center,
-                  child: Icon(Symbols.broken_image, color: colors.inkMuted),
-                ),
+                cacheWidth: (148 * dpr).round(),
+                errorBuilder: (_, _, _) =>
+                    buildMissing(width: 148, height: 148),
               ),
             ),
     );

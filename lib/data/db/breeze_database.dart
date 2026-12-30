@@ -40,6 +40,7 @@ class BreezeDatabase {
           await db.execute('PRAGMA foreign_keys = ON');
           // PRAGMA journal_mode returns a row, so rawQuery is required on Android.
           await db.rawQuery('PRAGMA journal_mode = WAL');
+          await db.execute('PRAGMA synchronous = NORMAL');
         },
         onCreate: (db, version) async {
           await _createSchema(db);
@@ -49,6 +50,7 @@ class BreezeDatabase {
           await _upgradeSchema(db, oldVersion);
         },
         onOpen: (db) async {
+          await _ensureExtraIndexes(db);
           detectedMode = await _detectOrInitFts(db);
         },
       ),
@@ -234,6 +236,19 @@ class BreezeDatabase {
     await db.execute('''
       CREATE INDEX IF NOT EXISTS idx_tags_tag
         ON entry_tags(tag, entry_id)
+    ''');
+    await _ensureExtraIndexes(db);
+  }
+
+  static Future<void> _ensureExtraIndexes(Database db) async {
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_media_relative_path
+        ON entry_media(relative_path)
+    ''');
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_days_banner_path
+        ON journal_days(banner_path)
+        WHERE banner_path IS NOT NULL
     ''');
   }
 

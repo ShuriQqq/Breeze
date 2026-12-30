@@ -14,6 +14,8 @@ class HubRepository {
   final BreezeDatabase _db;
   final math.Random _random;
 
+  static final RegExp _whitespaceRegExp = RegExp(r'\s+');
+
   Stream<StreakSummary> watchStreakSummary([DateTime? now]) async* {
     yield await getStreakSummary(now);
     await for (final _ in _db.changes) {
@@ -215,15 +217,15 @@ class HubRepository {
   }
 
   Future<Map<String, JournalDay>> getDaysInMonth(int year, int month) async {
-    final prefix =
-        '${year.toString().padLeft(4, '0')}-${month.toString().padLeft(2, '0')}-%';
+    final ym =
+        '${year.toString().padLeft(4, '0')}-${month.toString().padLeft(2, '0')}';
     final rows = await _db.raw.rawQuery(
       '''
       SELECT day_key, mood, banner_path, is_completed, completed_at, entry_count, word_count, updated_at
       FROM journal_days
-      WHERE day_key LIKE ?
+      WHERE day_key >= ? AND day_key <= ?
       ''',
-      [prefix],
+      ['$ym-01', '$ym-31'],
     );
     final map = <String, JournalDay>{};
     for (final row in rows) {
@@ -322,33 +324,77 @@ class HubRepository {
     List<Map<String, Object?>> dayRows,
   ) async {
     if (dayRows.isEmpty) return const [];
-    final previews = <DayPreview>[];
 
+    final days = <JournalDay>[];
+    final dayKeys = <String>[];
     for (final row in dayRows) {
       final day = JournalQueryHelper.mapDayRow(row);
-      final statsRows = await _db.raw.rawQuery(
-        '''
-        SELECT
-          (SELECT body FROM journal_entries WHERE day_key = ? AND TRIM(body) != '' ORDER BY created_at DESC LIMIT 1) AS latest_body,
-          (SELECT COUNT(DISTINCT CASE WHEN block_id = '' THEN id ELSE block_id END) FROM journal_entries WHERE day_key = ?) AS moment_cnt,
-          (SELECT COUNT(*) FROM entry_media WHERE day_key = ?) AS photo_cnt,
-          (SELECT COALESCE(MAX(is_starred), 0) FROM journal_entries WHERE day_key = ?) AS any_starred
-        ''',
-        [day.dayKey, day.dayKey, day.dayKey, day.dayKey],
-      );
-      final s = statsRows.first;
-      final rawSnippet = (s['latest_body'] as String? ?? '').trim();
-      final snippet = rawSnippet.replaceAll(RegExp(r'\s+'), ' ');
-      previews.add(
-        DayPreview(
-          day: day,
-          latestSnippet: snippet,
-          momentCount: (s['moment_cnt'] as int?) ?? 0,
-          photoCount: (s['photo_cnt'] as int?) ?? 0,
-          hasStarred: ((s['any_starred'] as int?) ?? 0) == 1,
-        ),
-      );
+      days.add(day);
+      dayKeys.add(day.dayKey);
     }
-    return previews;
+
+    final placeholders = List.filled(dayKeys.length, '?').join(',');
+
+    final entryStatsRows = await _db.raw.rawQuery(
+      '''
+      SELECT
+        day_key,
+        COUNT(DISTINCT CASE WHEN block_id = '' THEN id ELSE block_id END) AS moment_cnt,
+        COALESCE(MAX(is_starred), 0) AS any_starred
+      FROM journal_entries
+      WHERE day_key IN ($placeholders)
+      GROUP BY day_key
+      ''',
+      dayKeys,
+    );
+    final momentCountByDay = <String, int>{};
+    final starredByDay = <String, bool>{};
+    for (final r in entryStatsRows) {
+      final key = r['day_key'] as String;
+      momentCountByDay[key] = (r['moment_cnt'] as int?) ?? 0;
+      starredByDay[key] = ((r['any_starred'] as int?) ?? 0) == 1;
+    }
+
+    final mediaStatsRows = await _db.raw.rawQuery(
+      '''
+      SELECT day_key, COUNT(*) AS photo_cnt
+      FROM entry_media
+      WHERE day_key IN ($placeholders)
+      GROUP BY day_key
+      ''',
+      dayKeys,
+    );
+    final photoCountByDay = <String, int>{};
+    for (final r in mediaStatsRows) {
+      photoCountByDay[r['day_key'] as String] = (r['photo_cnt'] as int?) ?? 0;
+    }
+
+    final snippetRows = await _db.raw.rawQuery(
+      '''
+      SELECT day_key, body
+      FROM journal_entries
+      WHERE day_key IN ($placeholders) AND TRIM(body) != ''
+      ORDER BY day_key ASC, created_at DESC, id DESC
+      ''',
+      dayKeys,
+    );
+    final snippetByDay = <String, String>{};
+    for (final r in snippetRows) {
+      final key = r['day_key'] as String;
+      if (snippetByDay.containsKey(key)) continue;
+      final rawSnippet = (r['body'] as String? ?? '').trim();
+      snippetByDay[key] = rawSnippet.replaceAll(_whitespaceRegExp, ' ');
+    }
+
+    return days.map((day) {
+      final key = day.dayKey;
+      return DayPreview(
+        day: day,
+        latestSnippet: snippetByDay[key] ?? '',
+        momentCount: momentCountByDay[key] ?? 0,
+        photoCount: photoCountByDay[key] ?? 0,
+        hasStarred: starredByDay[key] ?? false,
+      );
+    }).toList(growable: false);
   }
 }

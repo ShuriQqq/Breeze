@@ -10,13 +10,15 @@ class StatsRepository {
     required BreezeDatabase database,
     int Function(int epochMs)? localHourResolver,
   })  : _db = database,
-        _localHourResolver = localHourResolver ?? _defaultHourResolver;
+        _customHourResolver = localHourResolver;
 
   final BreezeDatabase _db;
-  final int Function(int epochMs) _localHourResolver;
+  final int Function(int epochMs)? _customHourResolver;
 
-  static int _defaultHourResolver(int epochMs) =>
-      DateTime.fromMillisecondsSinceEpoch(epochMs).hour;
+  static final DateFormat _shortWeekFmt = DateFormat('M/d');
+  static final DateFormat _fullWeekFmt = DateFormat('MMM d');
+  static final DateFormat _shortMonthFmt = DateFormat('MMM');
+  static final DateFormat _fullMonthFmt = DateFormat('MMMM yyyy');
 
   /// Reactive stream of [JournalStatsSnapshot], updating on any database edit.
   Stream<JournalStatsSnapshot> watchStatsSnapshot([DateTime? now]) async* {
@@ -148,19 +150,49 @@ class StatsRepository {
       dayRecordByKey: dayRecordByKey,
     );
 
-    // Time-of-day rhythm buckets from local timestamps.
-    final timeRows = await _db.raw.rawQuery(
-      'SELECT created_at FROM journal_entries',
-    );
+    // Time-of-day rhythm buckets.
+    // Note: Windows winsqlite3 returns NULL for SQLite's 'localtime' modifier,
+    // so when the local timezone has no DST transition we apply the exact
+    // offset directly in SQLite (returning <= 24 rows). For DST zones or custom
+    // resolvers we fall back to exact per-timestamp DateTime conversion.
     final slotCounts = {
       for (final slot in TimeOfDaySlot.values) slot: 0,
     };
-    for (final row in timeRows) {
-      final ms = row['created_at'] as int;
-      final slot = TimeOfDaySlot.fromHour(_localHourResolver(ms));
-      slotCounts[slot] = (slotCounts[slot] ?? 0) + 1;
+    var timeTotal = 0;
+    final customResolver = _customHourResolver;
+    final janOffset = DateTime(refNow.year, 1, 1).timeZoneOffset.inSeconds;
+    final julOffset = DateTime(refNow.year, 7, 1).timeZoneOffset.inSeconds;
+    if (customResolver == null && janOffset == julOffset) {
+      final hourRows = await _db.raw.rawQuery(
+        '''
+        SELECT
+          CAST(strftime('%H', (created_at / 1000) + ?, 'unixepoch') AS INTEGER) AS hr,
+          COUNT(*) AS cnt
+        FROM journal_entries
+        GROUP BY hr
+        ''',
+        [janOffset],
+      );
+      for (final row in hourRows) {
+        final hr = (row['hr'] as int?) ?? 0;
+        final cnt = (row['cnt'] as int?) ?? 0;
+        final slot = TimeOfDaySlot.fromHour(hr);
+        slotCounts[slot] = (slotCounts[slot] ?? 0) + cnt;
+        timeTotal += cnt;
+      }
+    } else {
+      final timeRows = await _db.raw.rawQuery(
+        'SELECT created_at FROM journal_entries',
+      );
+      timeTotal = timeRows.length;
+      final resolveHour = customResolver ??
+          (int ms) => DateTime.fromMillisecondsSinceEpoch(ms).hour;
+      for (final row in timeRows) {
+        final ms = row['created_at'] as int;
+        final slot = TimeOfDaySlot.fromHour(resolveHour(ms));
+        slotCounts[slot] = (slotCounts[slot] ?? 0) + 1;
+      }
     }
-    final timeTotal = timeRows.length;
     final timeOfDayBuckets = TimeOfDaySlot.values.map((slot) {
       final count = slotCounts[slot] ?? 0;
       return TimeOfDayBucket(
@@ -294,8 +326,6 @@ class StatsRepository {
       }
     }
 
-    final shortFmt = DateFormat('M/d');
-    final fullFmt = DateFormat('MMM d');
     return List.generate(8, (i) {
       final start = DateTime(
         currentMonday.year,
@@ -306,8 +336,8 @@ class StatsRepository {
       final key = DateKeyUtils.toDayKey(start);
       return PeriodVolumePoint(
         key: key,
-        label: shortFmt.format(start),
-        fullLabel: '${fullFmt.format(start)} – ${fullFmt.format(end)}',
+        label: _shortWeekFmt.format(start),
+        fullLabel: '${_fullWeekFmt.format(start)} – ${_fullWeekFmt.format(end)}',
         entryCount: weekEntries[key] ?? 0,
         wordCount: weekWords[key] ?? 0,
         activeDays: weekActive[key] ?? 0,
@@ -333,16 +363,14 @@ class StatsRepository {
       }
     }
 
-    final shortFmt = DateFormat('MMM');
-    final fullFmt = DateFormat('MMMM yyyy');
     return List.generate(6, (i) {
       final monthStart = DateTime(today.year, today.month - (5 - i), 1);
       final key =
           '${monthStart.year.toString().padLeft(4, '0')}-${monthStart.month.toString().padLeft(2, '0')}';
       return PeriodVolumePoint(
         key: key,
-        label: shortFmt.format(monthStart),
-        fullLabel: fullFmt.format(monthStart),
+        label: _shortMonthFmt.format(monthStart),
+        fullLabel: _fullMonthFmt.format(monthStart),
         entryCount: monthEntries[key] ?? 0,
         wordCount: monthWords[key] ?? 0,
         activeDays: monthActive[key] ?? 0,

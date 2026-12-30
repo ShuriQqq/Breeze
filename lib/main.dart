@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -13,13 +14,18 @@ import 'package:breeze/features/system/breeze_system_service.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  final docsDir = await getApplicationDocumentsDirectory();
-  final prefs = await SharedPreferences.getInstance();
+  final results = await Future.wait<Object>([
+    getApplicationDocumentsDirectory(),
+    SharedPreferences.getInstance(),
+    BreezeSystemService.checkInitialLaunchToToday(),
+  ]);
+  final docsDir = results[0] as Directory;
+  final prefs = results[1] as SharedPreferences;
+  final launchedToToday = results[2] as bool;
   final database = await BreezeDatabase.openFile(
     p.join(docsDir.path, 'breeze.sqlite'),
   );
   final mediaStorage = MediaStorageService(baseDirectory: docsDir);
-  final launchedToToday = await BreezeSystemService.checkInitialLaunchToToday();
 
   runApp(
     ProviderScope(

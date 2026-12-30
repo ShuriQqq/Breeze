@@ -38,6 +38,7 @@ class _BreezeShellState extends ConsumerState<BreezeShell>
   late final AnimationController _tabAnim;
   StreamSubscription<Uri?>? _widgetClickSub;
   StreamSubscription<void>? _dbChangesSub;
+  Timer? _widgetSyncDebounce;
 
   @override
   void initState() {
@@ -61,14 +62,20 @@ class _BreezeShellState extends ConsumerState<BreezeShell>
 
     if (Platform.isAndroid) {
       _dbChangesSub = ref.read(breezeDatabaseProvider).changes.listen((_) {
-        _syncWidget();
+        _widgetSyncDebounce?.cancel();
+        _widgetSyncDebounce = Timer(const Duration(milliseconds: 300), () {
+          if (mounted) _syncWidget();
+        });
       });
-      _syncWidget();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncWidget();
+      });
     }
   }
 
   @override
   void dispose() {
+    _widgetSyncDebounce?.cancel();
     _tabAnim.dispose();
     _widgetClickSub?.cancel();
     _dbChangesSub?.cancel();
@@ -155,12 +162,21 @@ class _BreezeShellState extends ConsumerState<BreezeShell>
     final stack = IndexedStack(
       index: _selectedIndex,
       children: [
-        HubScreen(
-          onOpenStats: () => _selectTab(2),
-          onWriteTap: _openToday,
+        TickerMode(
+          enabled: _selectedIndex == 0,
+          child: HubScreen(
+            onOpenStats: () => _selectTab(2),
+            onWriteTap: _openToday,
+          ),
         ),
-        const CalendarScreen(),
-        const StatsScreen(),
+        TickerMode(
+          enabled: _selectedIndex == 1,
+          child: CalendarScreen(isActive: _selectedIndex == 1),
+        ),
+        TickerMode(
+          enabled: _selectedIndex == 2,
+          child: StatsScreen(isActive: _selectedIndex == 2),
+        ),
       ],
     );
 

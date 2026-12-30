@@ -332,6 +332,7 @@ class _StagedPhotoStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final thumbCachePx = (72 * MediaQuery.devicePixelRatioOf(context)).round();
     return SizedBox(
       height: 72,
       child: ListView.separated(
@@ -349,8 +350,16 @@ class _StagedPhotoStrip extends StatelessWidget {
                 child: SizedBox(
                   width: 72,
                   height: 72,
-                  child: file != null && file.existsSync()
-                      ? Image.file(file, fit: BoxFit.cover)
+                  child: file != null
+                      ? Image.file(
+                          file,
+                          fit: BoxFit.cover,
+                          cacheWidth: thumbCachePx,
+                          errorBuilder: (_, _, _) => Container(
+                            color: scheme.surfaceContainerHigh,
+                            child: const Icon(Symbols.image),
+                          ),
+                        )
                       : Container(
                           color: scheme.surfaceContainerHigh,
                           child: const Icon(Symbols.image),

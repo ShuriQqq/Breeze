@@ -56,6 +56,16 @@ class _StreamScreenState extends ConsumerState<StreamScreen> {
   double _lastBottomInset = 0;
   bool _pendingScrollOnKeyboard = false;
   String? _evaluatedDayKey;
+  List<JournalEntry>? _lastEntriesRef;
+  List<MomentBlock> _cachedBlocks = const [];
+
+  List<MomentBlock> _blocksFor(List<JournalEntry> entries) {
+    if (!identical(entries, _lastEntriesRef)) {
+      _lastEntriesRef = entries;
+      _cachedBlocks = MomentBlock.groupEntries(entries);
+    }
+    return _cachedBlocks;
+  }
 
   String get _dayKey => DateKeyUtils.toDayKey(_activeDate);
 
@@ -368,7 +378,7 @@ class _StreamScreenState extends ConsumerState<StreamScreen> {
 
     final day = dayAsync.valueOrNull;
     final entries = entriesAsync.valueOrNull ?? const <JournalEntry>[];
-    final blocks = MomentBlock.groupEntries(entries);
+    final blocks = _blocksFor(entries);
 
     entriesAsync.whenData((items) => _handleInitialDayLoaded(items, blocks));
 

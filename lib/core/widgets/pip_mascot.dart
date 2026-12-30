@@ -209,6 +209,12 @@ class _PipBirdPainter extends CustomPainter {
   final ColorScheme scheme;
   final bool isDark;
 
+  static final Paint _fillPaint = Paint();
+  static final Paint _strokePaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
+
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
@@ -225,35 +231,33 @@ class _PipBirdPainter extends CustomPainter {
 
     // Soft ground shadow (shrinks when Pip hops)
     final shadowScale = (1.0 - (hop.clamp(0.0, 1.0) * 0.35)).clamp(0.5, 1.0);
-    final shadowPaint = Paint()
-      ..color = colors.pipInk.withValues(alpha: isDark ? 0.28 : 0.11);
+    _fillPaint.color = colors.pipInk.withValues(alpha: isDark ? 0.28 : 0.11);
     canvas.drawOval(
       Rect.fromCenter(
         center: Offset(w * 0.5, h * 0.89),
         width: s * 0.44 * shadowScale,
         height: s * 0.085 * shadowScale,
       ),
-      shadowPaint,
+      _fillPaint,
     );
 
     // Optional sunny aura behind Pip
     if (mood == PipMood.sunny || mood == PipMood.celebrate) {
-      final auraPaint = Paint()
-        ..color = colors.sunbeam.withValues(alpha: isDark ? 0.2 : 0.26);
+      _fillPaint.color = colors.sunbeam.withValues(alpha: isDark ? 0.2 : 0.26);
       canvas.drawCircle(
         Offset(w * 0.5, h * 0.52 - hopOffset * 0.4),
         s * (0.37 + math.sin(tau) * 0.025),
-        auraPaint,
+        _fillPaint,
       );
     }
 
     // Optional soft cloud cushion under Pip for cloudy mood
     if (mood == PipMood.cloudy) {
-      final cloudPaint = Paint()
-        ..color = scheme.surfaceContainerHighest.withValues(alpha: 0.9);
-      canvas.drawCircle(Offset(w * 0.36, h * 0.80), s * 0.11, cloudPaint);
-      canvas.drawCircle(Offset(w * 0.50, h * 0.82), s * 0.13, cloudPaint);
-      canvas.drawCircle(Offset(w * 0.65, h * 0.80), s * 0.10, cloudPaint);
+      _fillPaint.color =
+          scheme.surfaceContainerHighest.withValues(alpha: 0.9);
+      canvas.drawCircle(Offset(w * 0.36, h * 0.80), s * 0.11, _fillPaint);
+      canvas.drawCircle(Offset(w * 0.50, h * 0.82), s * 0.13, _fillPaint);
+      canvas.drawCircle(Offset(w * 0.65, h * 0.80), s * 0.10, _fillPaint);
     }
 
     canvas.save();
@@ -267,33 +271,31 @@ class _PipBirdPainter extends CustomPainter {
     canvas.scale(squashX, stretchY);
 
     final strokeWidth = (s * 0.032).clamp(1.1, 2.4);
-    final inkStroke = Paint()
+    final inkStroke = _strokePaint
       ..color = colors.pipInk
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
+      ..strokeWidth = strokeWidth;
 
     // 1. Delicate little feet
     final footY = s * 0.26;
     final footLift = hop.clamp(0.0, 1.0) * s * 0.04;
-    final footPaint = Paint()
+    inkStroke
       ..color = colors.streakAccent
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = (s * 0.032).clamp(1.1, 2.2)
-      ..strokeCap = StrokeCap.round;
+      ..strokeWidth = (s * 0.032).clamp(1.1, 2.2);
     for (final dx in [-s * 0.085, s * 0.085]) {
       canvas.drawLine(
         Offset(dx, footY - s * 0.03 - footLift),
         Offset(dx, footY + s * 0.045 - footLift),
-        footPaint,
+        inkStroke,
       );
       canvas.drawLine(
         Offset(dx - s * 0.032, footY + s * 0.045 - footLift),
         Offset(dx + s * 0.035, footY + s * 0.045 - footLift),
-        footPaint,
+        inkStroke,
       );
     }
+    inkStroke
+      ..color = colors.pipInk
+      ..strokeWidth = strokeWidth;
 
     // 2. Fanned mousy tail feathers fluttering behind (left side)
     final tailFlutter = math.sin(tau * 2 + 0.8) * 0.14 + hop * 0.2;
@@ -305,7 +307,7 @@ class _PipBirdPainter extends CustomPainter {
       ..quadraticBezierTo(-s * 0.17, -s * 0.09, -s * 0.20, -s * 0.01)
       ..quadraticBezierTo(-s * 0.14, s * 0.07, 0, s * 0.07)
       ..close();
-    canvas.drawPath(tailPath, Paint()..color = colors.pipWing);
+    canvas.drawPath(tailPath, _fillPaint..color = colors.pipWing);
     canvas.drawPath(tailPath, inkStroke);
     canvas.restore();
 
@@ -316,7 +318,7 @@ class _PipBirdPainter extends CustomPainter {
       height: s * 0.54,
     );
     final bodyPath = Path()..addOval(bodyRect);
-    canvas.drawPath(bodyPath, Paint()..color = colors.pipBody);
+    canvas.drawPath(bodyPath, _fillPaint..color = colors.pipBody);
 
     // Soft warm cel-shading on lower belly
     canvas.save();
@@ -327,7 +329,7 @@ class _PipBirdPainter extends CustomPainter {
         width: s * 0.58,
         height: s * 0.28,
       ),
-      Paint()..color = colors.pipWing.withValues(alpha: 0.14),
+      _fillPaint..color = colors.pipWing.withValues(alpha: 0.14),
     );
     // Mousy soft crown cap on top-back of head
     canvas.drawOval(
@@ -336,7 +338,7 @@ class _PipBirdPainter extends CustomPainter {
         width: s * 0.46,
         height: s * 0.22,
       ),
-      Paint()..color = colors.pipWing.withValues(alpha: 0.34),
+      _fillPaint..color = colors.pipWing.withValues(alpha: 0.34),
     );
     canvas.restore();
 
@@ -377,20 +379,19 @@ class _PipBirdPainter extends CustomPainter {
       ..quadraticBezierTo(-s * 0.04, s * 0.16, s * 0.06, s * 0.08)
       ..quadraticBezierTo(s * 0.08, -s * 0.02, 0, -s * 0.06)
       ..close();
-    canvas.drawPath(wingPath, Paint()..color = colors.pipWing);
+    canvas.drawPath(wingPath, _fillPaint..color = colors.pipWing);
     canvas.drawPath(wingPath, inkStroke);
     canvas.restore();
 
     // 6. Anime blush cheeks
-    final blushPaint = Paint()
-      ..color = colors.pipBlush.withValues(alpha: 0.55);
+    _fillPaint.color = colors.pipBlush.withValues(alpha: 0.55);
     canvas.drawOval(
       Rect.fromCenter(
         center: Offset(-s * 0.02, s * 0.02),
         width: s * 0.095,
         height: s * 0.055,
       ),
-      blushPaint,
+      _fillPaint,
     );
     canvas.drawOval(
       Rect.fromCenter(
@@ -398,7 +399,7 @@ class _PipBirdPainter extends CustomPainter {
         width: s * 0.08,
         height: s * 0.05,
       ),
-      blushPaint,
+      _fillPaint,
     );
 
     // 7. Expressive anime eyes (blink, crescent happy, serene calm, or glossy round)
@@ -427,19 +428,19 @@ class _PipBirdPainter extends CustomPainter {
       }
     } else {
       final eyeRadius = s * 0.041;
-      final eyeFill = Paint()..color = colors.pipInk;
-      final catchlight = Paint()..color = const Color(0xFFFFFFFF);
       for (final ex in [leftEyeX, rightEyeX]) {
-        canvas.drawCircle(Offset(ex, eyeY), eyeRadius, eyeFill);
+        _fillPaint.color = colors.pipInk;
+        canvas.drawCircle(Offset(ex, eyeY), eyeRadius, _fillPaint);
+        _fillPaint.color = const Color(0xFFFFFFFF);
         canvas.drawCircle(
           Offset(ex - eyeRadius * 0.28, eyeY - eyeRadius * 0.30),
           eyeRadius * 0.36,
-          catchlight,
+          _fillPaint,
         );
         canvas.drawCircle(
           Offset(ex + eyeRadius * 0.26, eyeY + eyeRadius * 0.26),
           eyeRadius * 0.15,
-          catchlight,
+          _fillPaint,
         );
       }
     }
@@ -450,28 +451,25 @@ class _PipBirdPainter extends CustomPainter {
       ..lineTo(s * 0.155, s * 0.012)
       ..lineTo(s * 0.095, s * 0.042)
       ..close();
-    canvas.drawPath(beakPath, Paint()..color = colors.sunbeam);
+    canvas.drawPath(beakPath, _fillPaint..color = colors.sunbeam);
     canvas.drawPath(beakPath, inkStroke);
 
     // 9. Mood-specific anime charms!
     if (mood == PipMood.rainy) {
       // Adorable tiny leaf umbrella over Pip's head
-      final stemPaint = Paint()
-        ..color = colors.pipInk
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = (s * 0.025).clamp(1.0, 1.8)
-        ..strokeCap = StrokeCap.round;
+      inkStroke.strokeWidth = (s * 0.025).clamp(1.0, 1.8);
       canvas.drawLine(
         Offset(-s * 0.14, s * 0.02),
         Offset(-s * 0.08, -s * 0.34),
-        stemPaint,
+        inkStroke,
       );
+      inkStroke.strokeWidth = strokeWidth;
       final leafPath = Path()
         ..moveTo(-s * 0.28, -s * 0.28)
         ..quadraticBezierTo(-s * 0.06, -s * 0.45, s * 0.16, -s * 0.30)
         ..quadraticBezierTo(-s * 0.06, -s * 0.24, -s * 0.28, -s * 0.28)
         ..close();
-      canvas.drawPath(leafPath, Paint()..color = scheme.primary);
+      canvas.drawPath(leafPath, _fillPaint..color = scheme.primary);
       canvas.drawPath(leafPath, inkStroke);
     }
 
@@ -479,18 +477,16 @@ class _PipBirdPainter extends CustomPainter {
 
     // 10. Sweeping anime wind ribbon beside Pip for breezy / idle-gust feel
     if (mood == PipMood.breezy || mood == PipMood.celebrate) {
-      final ribbonPaint = Paint()
+      inkStroke
         ..color = scheme.primary.withValues(alpha: 0.55)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = (s * 0.024).clamp(1.0, 1.8)
-        ..strokeCap = StrokeCap.round;
+        ..strokeWidth = (s * 0.024).clamp(1.0, 1.8);
       final drift = math.sin(tau * 2) * s * 0.04;
       final ribbon = Path()
         ..moveTo(w * 0.06, h * 0.32 + drift)
         ..quadraticBezierTo(w * 0.24, h * 0.22 + drift, w * 0.34, h * 0.30 + drift)
         ..moveTo(w * 0.72, h * 0.24 - drift)
         ..quadraticBezierTo(w * 0.88, h * 0.18 - drift, w * 0.94, h * 0.27 - drift);
-      canvas.drawPath(ribbon, ribbonPaint);
+      canvas.drawPath(ribbon, inkStroke);
     }
   }
 

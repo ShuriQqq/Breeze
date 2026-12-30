@@ -16,8 +16,17 @@ import 'package:breeze/features/stats/widgets/writing_trend_card.dart';
 import 'package:breeze/features/stream/stream_screen.dart';
 
 /// Full offline adaptive Streaks & Stats view powered by SQLite aggregates.
-class StatsScreen extends ConsumerWidget {
-  const StatsScreen({super.key});
+class StatsScreen extends ConsumerStatefulWidget {
+  const StatsScreen({super.key, this.isActive = true});
+
+  final bool isActive;
+
+  @override
+  ConsumerState<StatsScreen> createState() => _StatsScreenState();
+}
+
+class _StatsScreenState extends ConsumerState<StatsScreen> {
+  JournalStatsSnapshot _lastSnapshot = JournalStatsSnapshot.empty;
 
   void _openDay(BuildContext context, DateTime date) {
     Navigator.of(context).push(
@@ -28,10 +37,18 @@ class StatsScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final statsAsync = ref.watch(statsSnapshotProvider);
+  Widget build(BuildContext context) {
+    final JournalStatsSnapshot snapshot;
+    if (widget.isActive) {
+      final statsAsync = ref.watch(statsSnapshotProvider);
+      if (statsAsync.hasValue) {
+        _lastSnapshot = statsAsync.value!;
+      }
+      snapshot = statsAsync.valueOrNull ?? _lastSnapshot;
+    } else {
+      snapshot = _lastSnapshot;
+    }
     final themeSettings = ref.watch(themeSettingsProvider);
-    final snapshot = statsAsync.valueOrNull ?? JournalStatsSnapshot.empty;
     final colors = BreezeColors.of(context);
     final scheme = Theme.of(context).colorScheme;
     final isCompact = BreezeLayout.isCompact(context);

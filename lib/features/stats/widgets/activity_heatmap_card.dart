@@ -30,10 +30,15 @@ class _ActivityHeatmapCardState extends State<ActivityHeatmapCard> {
   static const double _cellGap = 3.5;
   static const double _colWidth = _cellSize + _cellGap;
   static const _weekdayLabels = ['M', '', 'W', '', 'F', '', 'S'];
+  static final DateFormat _selectedDateFmt = DateFormat('MMM d, yyyy');
+  static final DateFormat _monthMarkerFmt = DateFormat('MMM');
+
+  Map<String, HeatmapDayCell> _cellIndex = const {};
 
   @override
   void initState() {
     super.initState();
+    _rebuildIndex();
     _selectedDayKey = _pickDefaultSelectedKey();
     _scheduleScrollToEnd();
   }
@@ -41,13 +46,26 @@ class _ActivityHeatmapCardState extends State<ActivityHeatmapCard> {
   @override
   void didUpdateWidget(covariant ActivityHeatmapCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_selectedDayKey == null || _findCell(_selectedDayKey!) == null) {
+    if (!identical(oldWidget.weeks, widget.weeks)) {
+      _rebuildIndex();
+    }
+    if (_selectedDayKey == null || !_cellIndex.containsKey(_selectedDayKey)) {
       _selectedDayKey = _pickDefaultSelectedKey();
     }
     if (oldWidget.weeks.isEmpty && widget.weeks.isNotEmpty) {
       _didInitialScroll = false;
       _scheduleScrollToEnd();
     }
+  }
+
+  void _rebuildIndex() {
+    final map = <String, HeatmapDayCell>{};
+    for (final week in widget.weeks) {
+      for (final cell in week) {
+        map[cell.dayKey] = cell;
+      }
+    }
+    _cellIndex = map;
   }
 
   @override
@@ -80,13 +98,18 @@ class _ActivityHeatmapCardState extends State<ActivityHeatmapCard> {
     return latestPast?.dayKey;
   }
 
-  HeatmapDayCell? _findCell(String dayKey) {
-    for (final week in widget.weeks) {
-      for (final cell in week) {
-        if (cell.dayKey == dayKey) return cell;
-      }
-    }
-    return null;
+  void _handleGridTap(Offset localPosition) {
+    final w = localPosition.dx ~/ _colWidth;
+    final d = localPosition.dy ~/ _colWidth;
+    if (w < 0 || w >= widget.weeks.length) return;
+    final week = widget.weeks[w];
+    if (d < 0 || d >= week.length) return;
+    final cell = week[d];
+    if (cell.isFuture) return;
+    BreezeHaptics.selection();
+    setState(() {
+      _selectedDayKey = cell.dayKey;
+    });
   }
 
   Color _colorForLevel(int level, bool isFuture, ColorScheme scheme) {
@@ -107,7 +130,7 @@ class _ActivityHeatmapCardState extends State<ActivityHeatmapCard> {
     final scheme = Theme.of(context).colorScheme;
     final colors = BreezeColors.of(context);
     final selected =
-        _selectedDayKey == null ? null : _findCell(_selectedDayKey!);
+        _selectedDayKey == null ? null : _cellIndex[_selectedDayKey];
 
     final monthLabels = _computeMonthMarkers(widget.weeks);
 
@@ -233,67 +256,26 @@ class _ActivityHeatmapCardState extends State<ActivityHeatmapCard> {
                             ],
                           ),
                         ),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            for (var w = 0; w < widget.weeks.length; w++)
-                              Padding(
-                                padding: EdgeInsets.only(
-                                  right: w == widget.weeks.length - 1
-                                      ? 0
-                                      : _cellGap,
-                                ),
-                                child: Column(
-                                  children: List.generate(
-                                    widget.weeks[w].length,
-                                    (d) {
-                                      final cell = widget.weeks[w][d];
-                                      final isSelected =
-                                          cell.dayKey == _selectedDayKey;
-                                      return Padding(
-                                        padding: EdgeInsets.only(
-                                          bottom: d == 6 ? 0 : _cellGap,
-                                        ),
-                                        child: GestureDetector(
-                                          onTap: cell.isFuture
-                                              ? null
-                                              : () {
-                                                  BreezeHaptics.selection();
-                                                  setState(() {
-                                                    _selectedDayKey =
-                                                        cell.dayKey;
-                                                  });
-                                                },
-                                          child: Container(
-                                            key: ValueKey(
-                                              'heatmap_cell_${cell.dayKey}',
-                                            ),
-                                            width: _cellSize,
-                                            height: _cellSize,
-                                            decoration: BoxDecoration(
-                                              color: _colorForLevel(
-                                                cell.intensityLevel,
-                                                cell.isFuture,
-                                                scheme,
-                                              ),
-                                              borderRadius:
-                                                  BorderRadius.circular(4),
-                                              border: isSelected
-                                                  ? Border.all(
-                                                      color:
-                                                          colors.streakAccent,
-                                                      width: 1.8,
-                                                    )
-                                                  : null,
-                                            ),
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                ),
-                              ),
-                          ],
+                        GestureDetector(
+                          key: const ValueKey('heatmap_grid'),
+                          behavior: HitTestBehavior.opaque,
+                          onTapUp: (details) =>
+                              _handleGridTap(details.localPosition),
+                          child: CustomPaint(
+                            size: Size(
+                              widget.weeks.length * _colWidth - _cellGap,
+                              7 * _colWidth - _cellGap,
+                            ),
+                            painter: _HeatmapGridPainter(
+                              weeks: widget.weeks,
+                              selectedDayKey: _selectedDayKey,
+                              scheme: scheme,
+                              selectedBorderColor: colors.streakAccent,
+                              cellSize: _cellSize,
+                              cellGap: _cellGap,
+                              colorForLevel: _colorForLevel,
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -319,7 +301,7 @@ class _ActivityHeatmapCardState extends State<ActivityHeatmapCard> {
                           children: [
                             Flexible(
                               child: Text(
-                                DateFormat('MMM d, yyyy').format(selected.date),
+                                _selectedDateFmt.format(selected.date),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: Theme.of(context)
@@ -377,7 +359,6 @@ class _ActivityHeatmapCardState extends State<ActivityHeatmapCard> {
 
   List<_MonthMarker> _computeMonthMarkers(List<List<HeatmapDayCell>> weeks) {
     final markers = <_MonthMarker>[];
-    final fmt = DateFormat('MMM');
     int? lastMonth;
     var lastWeekIndex = -4;
 
@@ -386,13 +367,75 @@ class _ActivityHeatmapCardState extends State<ActivityHeatmapCard> {
       final month = firstCell.date.month;
       if (month != lastMonth) {
         if (w - lastWeekIndex >= 3) {
-          markers.add(_MonthMarker(weekIndex: w, label: fmt.format(firstCell.date)));
+          markers.add(
+            _MonthMarker(weekIndex: w, label: _monthMarkerFmt.format(firstCell.date)),
+          );
           lastWeekIndex = w;
         }
         lastMonth = month;
       }
     }
     return markers;
+  }
+}
+
+class _HeatmapGridPainter extends CustomPainter {
+  _HeatmapGridPainter({
+    required this.weeks,
+    required this.selectedDayKey,
+    required this.scheme,
+    required this.selectedBorderColor,
+    required this.cellSize,
+    required this.cellGap,
+    required this.colorForLevel,
+  });
+
+  final List<List<HeatmapDayCell>> weeks;
+  final String? selectedDayKey;
+  final ColorScheme scheme;
+  final Color selectedBorderColor;
+  final double cellSize;
+  final double cellGap;
+  final Color Function(int level, bool isFuture, ColorScheme scheme)
+      colorForLevel;
+
+  static final Paint _fillPaint = Paint()..style = PaintingStyle.fill;
+  static final Paint _borderPaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1.8;
+  static const Radius _cellRadius = Radius.circular(4);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final step = cellSize + cellGap;
+    for (var w = 0; w < weeks.length; w++) {
+      final week = weeks[w];
+      final left = w * step;
+      for (var d = 0; d < week.length; d++) {
+        final cell = week[d];
+        final top = d * step;
+        final rect = Rect.fromLTWH(left, top, cellSize, cellSize);
+        final rrect = RRect.fromRectAndRadius(rect, _cellRadius);
+        _fillPaint.color = colorForLevel(
+          cell.intensityLevel,
+          cell.isFuture,
+          scheme,
+        );
+        canvas.drawRRect(rrect, _fillPaint);
+        if (cell.dayKey == selectedDayKey) {
+          _borderPaint.color = selectedBorderColor;
+          canvas.drawRRect(rrect.deflate(0.9), _borderPaint);
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _HeatmapGridPainter oldDelegate) {
+    return !identical(oldDelegate.weeks, weeks) ||
+        oldDelegate.selectedDayKey != selectedDayKey ||
+        oldDelegate.scheme != scheme ||
+        oldDelegate.selectedBorderColor != selectedBorderColor;
   }
 }
 

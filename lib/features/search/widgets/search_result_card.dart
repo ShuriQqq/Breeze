@@ -30,7 +30,8 @@ class SearchResultCard extends StatelessWidget {
     final thumbFile = firstMedia == null
         ? null
         : mediaStorage?.resolveFile(firstMedia.relativePath);
-    final hasThumb = thumbFile != null && thumbFile.existsSync();
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final thumbCachePx = (60 * dpr).round();
 
     return BreezeSurfaceCard(
       padding: BreezeSpacing.compactCardPadding,
@@ -86,14 +87,27 @@ class SearchResultCard extends StatelessWidget {
               ],
             ),
           ),
-          if (hasThumb) ...[
+          if (thumbFile != null) ...[
             const SizedBox(width: BreezeSpacing.md),
             ClipRRect(
               borderRadius: BreezeRadii.innerTile,
               child: SizedBox(
                 width: 60,
                 height: 60,
-                child: Image.file(thumbFile, fit: BoxFit.cover),
+                child: Image.file(
+                  thumbFile,
+                  fit: BoxFit.cover,
+                  cacheWidth: thumbCachePx,
+                  errorBuilder: (_, _, _) => Container(
+                    color: scheme.surfaceContainerHigh,
+                    alignment: Alignment.center,
+                    child: Icon(
+                      Symbols.broken_image,
+                      size: 18,
+                      color: colors.inkMuted,
+                    ),
+                  ),
+                ),
               ),
             ),
           ],

@@ -33,6 +33,7 @@ class MonthCalendarGrid extends StatelessWidget {
   final VoidCallback onJumpToday;
 
   static const _weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  static final DateFormat _monthYearFmt = DateFormat('MMMM yyyy');
 
   @override
   Widget build(BuildContext context) {
@@ -78,8 +79,7 @@ class MonthCalendarGrid extends StatelessWidget {
                                     fit: BoxFit.scaleDown,
                                     alignment: Alignment.centerLeft,
                                     child: Text(
-                                      DateFormat('MMMM yyyy')
-                                          .format(firstOfMonth),
+                                      _monthYearFmt.format(firstOfMonth),
                                       maxLines: 1,
                                       softWrap: false,
                                       style: Theme.of(context)

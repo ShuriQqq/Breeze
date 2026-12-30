@@ -136,6 +136,14 @@ class _AnimeWindPainter extends CustomPainter {
   final bool isDark;
   final double intensity;
 
+  static final Paint _cloudPaint = Paint();
+  static final Paint _ribbonPaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1.6
+    ..strokeCap = StrokeCap.round;
+  static final Paint _motePaint = Paint()..style = PaintingStyle.fill;
+  static final Path _ribbonPath = Path();
+
   @override
   void paint(Canvas canvas, Size size) {
     final tau = progress * math.pi * 2;
@@ -143,9 +151,8 @@ class _AnimeWindPainter extends CustomPainter {
     final h = math.min(size.height, 420.0);
 
     // 1. Painterly drifting cloud puffs near the top horizon
-    final cloudPaint = Paint()
-      ..color = (isDark ? scheme.primary : const Color(0xFFFFFFFF))
-          .withValues(alpha: (isDark ? 0.045 : 0.42) * intensity);
+    _cloudPaint.color = (isDark ? scheme.primary : const Color(0xFFFFFFFF))
+        .withValues(alpha: (isDark ? 0.045 : 0.42) * intensity);
 
     final driftA = math.sin(tau) * 18.0;
     final driftB = math.cos(tau) * 22.0;
@@ -155,7 +162,7 @@ class _AnimeWindPainter extends CustomPainter {
         width: 190,
         height: 54,
       ),
-      cloudPaint,
+      _cloudPaint,
     );
     canvas.drawOval(
       Rect.fromCenter(
@@ -163,22 +170,19 @@ class _AnimeWindPainter extends CustomPainter {
         width: 220,
         height: 62,
       ),
-      cloudPaint,
+      _cloudPaint,
     );
 
     // 2. Delicate anime wind-stream ribbons sweeping across the upper sky
-    final ribbonPaint = Paint()
-      ..color = colors.windRibbon.withValues(
-        alpha: colors.windRibbon.a * intensity,
-      )
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round;
+    _ribbonPaint.color = colors.windRibbon.withValues(
+      alpha: colors.windRibbon.a * intensity,
+    );
 
     for (var i = 0; i < 3; i++) {
       final yBase = h * (0.14 + i * 0.15);
       final wave = math.sin(tau + i * 1.7) * 14.0;
-      final path = Path()
+      _ribbonPath
+        ..reset()
         ..moveTo(-24, yBase + wave)
         ..cubicTo(
           w * 0.28,
@@ -188,11 +192,10 @@ class _AnimeWindPainter extends CustomPainter {
           w + 24,
           yBase - 8 - wave * 0.6,
         );
-      canvas.drawPath(path, ribbonPaint);
+      canvas.drawPath(_ribbonPath, _ribbonPaint);
     }
 
     // 3. Floating sunlit dust motes / cherry petals (starlight motes in dark)
-    final motePaint = Paint()..style = PaintingStyle.fill;
     for (var i = 0; i < 9; i++) {
       final seed = i * 1.37;
       final xNorm = ((i / 9.0) + progress * (0.35 + (i % 3) * 0.12)) % 1.0;
@@ -201,7 +204,7 @@ class _AnimeWindPainter extends CustomPainter {
           math.sin(tau * 2 + seed) * 10.0;
       final radius = 2.0 + (i % 3) * 1.2;
       final moteColor = i.isEven ? colors.sunbeam : colors.streakAccent;
-      motePaint.color = moteColor.withValues(
+      _motePaint.color = moteColor.withValues(
         alpha: (isDark ? 0.26 : 0.34) * intensity,
       );
 
@@ -216,10 +219,10 @@ class _AnimeWindPainter extends CustomPainter {
             width: radius * 2.5,
             height: radius * 1.3,
           ),
-          motePaint,
+          _motePaint,
         );
       } else {
-        canvas.drawCircle(Offset.zero, radius, motePaint);
+        canvas.drawCircle(Offset.zero, radius, _motePaint);
       }
       canvas.restore();
     }

@@ -17,7 +17,9 @@ import 'package:breeze/features/stream/stream_screen.dart';
 
 /// Dedicated adaptive Calendar screen with fast Year/Month jumper & Pip preview.
 class CalendarScreen extends ConsumerStatefulWidget {
-  const CalendarScreen({super.key});
+  const CalendarScreen({super.key, this.isActive = true});
+
+  final bool isActive;
 
   @override
   ConsumerState<CalendarScreen> createState() => _CalendarScreenState();
@@ -27,6 +29,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   late DateTime _focusedMonth;
   late DateTime _selectedDate;
   String? _lastRandomDayKey;
+  Map<String, JournalDay> _lastDaysByKey = const <String, JournalDay>{};
+  DayPreview? _lastPreview;
 
   @override
   void initState() {
@@ -89,16 +93,25 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final monthAsync = ref.watch(
-      monthDaysProvider(
-        (year: _focusedMonth.year, month: _focusedMonth.month),
-      ),
-    );
     final selectedKey = DateKeyUtils.toDayKey(_selectedDate);
-    final previewAsync = ref.watch(dayPreviewProvider(selectedKey));
+    final Map<String, JournalDay> daysByKey;
+    final DayPreview? preview;
+    if (widget.isActive) {
+      final monthAsync = ref.watch(
+        monthDaysProvider(
+          (year: _focusedMonth.year, month: _focusedMonth.month),
+        ),
+      );
+      final previewAsync = ref.watch(dayPreviewProvider(selectedKey));
+      daysByKey = monthAsync.valueOrNull ?? _lastDaysByKey;
+      preview = previewAsync.valueOrNull ?? _lastPreview;
+      if (monthAsync.hasValue) _lastDaysByKey = monthAsync.value!;
+      if (previewAsync.hasValue) _lastPreview = previewAsync.value;
+    } else {
+      daysByKey = _lastDaysByKey;
+      preview = _lastPreview;
+    }
     final themeSettings = ref.watch(themeSettingsProvider);
-    final daysByKey = monthAsync.valueOrNull ?? const <String, JournalDay>{};
-    final preview = previewAsync.valueOrNull;
     final isCompact = BreezeLayout.isCompact(context);
     final bottomPad = isCompact ? 112.0 : 40.0;
 

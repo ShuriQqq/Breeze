@@ -153,10 +153,22 @@ void main() {
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 420));
     await tester.pump(const Duration(milliseconds: 200));
 
-    final yesterdayCell = find.byKey(ValueKey('heatmap_cell_$yesterdayKey'));
-    await tester.ensureVisible(yesterdayCell);
+    final gridFinder = find.byKey(const ValueKey('heatmap_grid'));
+    await tester.ensureVisible(gridFinder);
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.tap(yesterdayCell);
+    final gridTopLeft = tester.getTopLeft(gridFinder);
+    // Yesterday sits in the last week column (index 51) if today isn't Monday,
+    // or the previous week column (index 50) if today is Monday.
+    const step = 17.5; // 14.0 cellSize + 3.5 cellGap
+    final weekIdx = yesterday.isBefore(
+      DateTime(today.year, today.month, today.day - (today.weekday - 1)),
+    )
+        ? 50
+        : 51;
+    final dayIdx = yesterday.weekday - 1;
+    await tester.tapAt(
+      gridTopLeft + Offset(weekIdx * step + 7.0, dayIdx * step + 7.0),
+    );
     await tester.pump(const Duration(milliseconds: 150));
 
     expect(find.textContaining('1 thought · 6 words'), findsOneWidget);
